@@ -449,3 +449,5 @@ body[data-mode="stream"] .choice .num { font-size: 18px; padding: 8px 10px; min-
 /* small picture of a special moment (Bravo's cucumber) */
 .moment { max-width: 260px; margin: 0 auto 8px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.15); }
 .moment svg { display: block; width: 100%; height: auto; }
+.topbar .tb-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play.stream .topbar .tb-mid .tb-sub { font-size: 13px; }

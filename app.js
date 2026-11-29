@@ -209,7 +209,8 @@ function streamPlay(g, a) {
   return `<div class="play stream ${page} ${S.flash ? 'flash' : ''}" style="--accent:${a.colour}">
       <header class="topbar">
         <button class="icon-btn" data-a="homeConfirm" aria-label="Home">🏠</button>
-        <div class="tb-mid"><div class="tb-title">${h(a.title)}</div><div class="tb-sub">📺 ${h(DIFFICULTY[g.diff || 'medium'].label)} · Stage ${g.stage} · ⏱ ${formatClock(a, g.clock)}</div><div class="heat">🧟 Noise <span>${Array.from({ length: 4 }, (_, i) => `<i class="${(g.heat || 0) > i * 2 ? 'on' : ''}"></i>`).join('')}</span></div></div>
+        <button class="icon-btn" data-a="restartConfirm" aria-label="Restart adventure">🔄</button>
+        <div class="tb-mid"><div class="tb-title">${h(a.title)}</div><div class="tb-sub">${h(DIFFICULTY[g.diff || 'medium'].label)} · Stage ${g.stage} · ⏱ ${formatClock(a, g.clock)}</div><div class="heat">🧟 Noise <span>${Array.from({ length: 4 }, (_, i) => `<i class="${(g.heat || 0) > i * 2 ? 'on' : ''}"></i>`).join('')}</span></div></div>
         <button class="icon-btn" data-a="textSize" aria-label="Text size">Aa</button>
       </header>
       ${rosterHTML(g, true)}
@@ -362,6 +363,7 @@ const SCREENS = {
     return `<div class="play ${S.flash ? 'flash' : ''}" style="--accent:${a.colour}">
       <header class="topbar">
         <button class="icon-btn" data-a="homeConfirm" aria-label="Home">🏠</button>
+        <button class="icon-btn" data-a="restartConfirm" aria-label="Restart adventure">🔄</button>
         <div class="tb-mid"><div class="tb-title">${h(a.title)}</div><div class="tb-sub">${streamOn() ? '📺 ' : ''}${h(DIFFICULTY[g.diff || 'medium'].label)} · Stage ${g.stage} · ⏱ ${formatClock(a, g.clock)}</div><div class="heat" title="Noise: risky outcomes draw more infected and raise every danger">🧟 Noise <span>${Array.from({ length: 4 }, (_, i) => `<i class="${(g.heat || 0) > i * 2 ? 'on' : ''}"></i>`).join('')}</span></div></div>
         <button class="icon-btn" data-a="textSize" aria-label="Text size">Aa</button>
       </header>
@@ -505,6 +507,7 @@ const TUT_STEPS = [
   { sel: '.btn.next', title: 'NEXT ➜', text: 'Then press NEXT to see what happens. There are no take-backs!' },
   { sel: '.btn.pack', before: () => { S.pack = null; render(); }, title: 'Backpack 🎒', text: 'Items you find go in the backpack. The number shows how many different items you are carrying.' },
   { sel: '.pack.panel', before: () => { S.pack = { item: S.game.inv[0]?.id || null, confirm: false, msg: '' }; render(); }, title: 'Using items', text: 'Tap an item to see what it does, then use it. Healing items work any time. Others only work in the right situation. Try one at the right moment and it can unlock a secret outcome!' },
+  { sel: '[data-a="restartConfirm"]', before: () => { S.pack = null; render(); }, title: 'Restart 🔄', text: 'Start the same adventure again from the beginning, with the same team. Your Adventure History is kept.' },
   { sel: '[data-a="homeConfirm"]', before: () => { S.pack = null; render(); }, title: 'Home 🏠', text: 'Your adventure saves automatically after every decision, so you can leave and carry on later.' },
   { sel: '[data-a="textSize"]', title: 'Text size', text: 'Aa makes the text bigger. Handy when you are streaming.' },
   { title: 'Accidents, ghosts and awards', text: 'Every now and then, an injury turns out to have a completely ridiculous cause. A pull door. A banana peel. A very loud packet of crisps. And a teammate who died earlier might come back as a zombie, much later, when everyone has forgotten about them. At the end, everyone gets awards like Most Heroic and Most Embarrassing, plus how they ended up, all from what really happened in your story.' },
@@ -839,6 +842,23 @@ const A = {
     S.sel = null;
     await afterAdvance(before);
     S.busy = false;
+  },
+  restartConfirm() {
+    const g = S.game;
+    if (!g) return;
+    modal('Restart this adventure?', `<p>Start <b>${h(S.adv?.title || 'this adventure')}</b> again from the very beginning, with the same team and difficulty.</p><p>This run won't be added to your Adventure History. Everything already in your history stays.</p>`, [
+      { label: 'Restart', cls: 'red', fn: async () => {
+        const ids = g.party.map((c) => c.id).filter((id) => S.chars.some((c) => c.id === id)).slice(0, MAX_PARTY);
+        if (!ids.length) return go('select');
+        S.selected = new Set(ids); S.advId = S.adv.id; S.seed = makeSeed(); S.customSeed = '';
+        const keep = S.settings.difficulty;
+        if (g.diff) S.settings.difficulty = g.diff;
+        await A.start();
+        S.settings.difficulty = keep;
+        toast('Adventure restarted.');
+      } },
+      { label: 'Keep playing' },
+    ]);
   },
   homeConfirm() { modal('Leave this adventure?', '<p>Your progress is saved. You can carry on later with Continue Adventure on the home screen.</p>', [{ label: 'Go home', cls: 'red', fn: () => { S.save = S.game; go('home'); } }, { label: 'Stay' }]); },
   textSize() { const n = String(((Number(S.settings.textSize || 1)) % 3) + 1); S.settings.textSize = n; applySettings(); S.store?.setSettings(S.settings).catch(() => {}); toast(['', 'Text: normal', 'Text: large', 'Text: extra large'][n]); },
