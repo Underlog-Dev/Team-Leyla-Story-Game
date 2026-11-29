@@ -7,19 +7,19 @@ import { Rng, hashSeed } from './rng.js';
 // What each crew member's running gag adds up to (n = lines they said).
 const PERSONA_STAT = {
   leyla: (n) => `Tried to keep ${n} conversations under control`,
-  bravo: (n) => `Took ${n} things far too literally`,
-  chris: (n) => `Did the maths ${n} times (mostly right)`,
+  bravo: (n) => `Kept everyone entertained ${n} times`,
+  chris: (n) => `Did the maths ${n} times`,
   hyrisha: (n) => `Checked everyone was okay ${n} times`,
-  hiwi: (n) => `Tried to film ${n} near-death moments`,
+  hiwi: (n) => `Stayed camera-ready ${n} times`,
   dardan: (n) => `Compared ${n} disasters to farm life`,
   sonila: (n) => `Looked after everyone ${n} times`,
-  isma: (n) => `Threatened to block ${n} things`,
+  isma: (n) => `Kept it real ${n} times`,
   doa: (n) => `Brought up baking ${n} times`,
-  toddy: (n) => `Suggested ${n} terrible plans`,
+  toddy: (n) => `Came up with ${n} bold new ideas`,
   hatice: (n) => `Checked on Kheria ${n} times`,
   gaza: (n) => `Made ${n} Call of Duty comparisons`,
   loni: (n) => `Volunteered for ${n} fights`,
-  ikram: (n) => `Knew ${n} things he really shouldn't have`,
+  ikram: (n) => `Knew ${n} things nobody else did`,
   budz: (n) => `Made ${n} epic fantasy references`,
 };
 const cap = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
@@ -43,11 +43,11 @@ export function buildRecap(s) {
   const h = top(heroCount);
   if (h) { const a = T.hero?.[h[0]] || 0, b = T.clutch?.[h[0]] || 0; add('Most heroic', h[0], [a && `${a} heroic moment${a === 1 ? '' : 's'}`, b && `${b} clutch save${b === 1 ? '' : 's'}`].filter(Boolean).join(', ')); }
 
-  // most questionable decision: a silly choice that went badly
+  // most questionable decision: an unusual choice that went badly
   const bad = acts.filter((a) => ['hurt', 'danger', 'death'].includes(a.kind));
   if (bad.length) { const a = bad.sort((x, y) => won(x.who) - won(y.who) || x.p - y.p)[0]; add('Most questionable decision', a.who, `"${a.label}"`); }
 
-  // most unexpected success: the least likely silly choice that worked
+  // most unexpected success: the least likely unusual choice that worked
   const wins = acts.filter((a) => ['good', 'item'].includes(a.kind) && a.p <= 0.5);
   if (wins.length) { const a = wins.sort((x, y) => won(x.who) - won(y.who) || x.p - y.p)[0]; add('Most unexpected success', a.who, `"${a.label}" actually worked`); }
 
@@ -60,7 +60,7 @@ export function buildRecap(s) {
   const emb = mish.filter((m) => !m.death && by(m.who));
   if (emb.length) { const m = emb[0]; add('Most embarrassing', m.who, cap(m.short)); }
 
-  // most chaotic: picked for the most silly decisions
+  // most chaotic: picked for the most unusual decisions
   const cx = {};
   for (const a of acts) cx[a.who] = (cx[a.who] || 0) + 1;
   const c = Object.entries(cx).filter(([, n]) => n >= 2).sort((a, b) => won(a[0]) - won(b[0]) || b[1] - a[1])[0];

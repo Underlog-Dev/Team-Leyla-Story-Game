@@ -5,7 +5,7 @@ import { makeCharacter, randomCharacter, exportLibrary, parseImport, mergeLibrar
 import { ADVENTURES, advById } from './adventures.js';
 import { sampleTalk, TRAIT_TALK } from './banter.js';
 import { personaKey, petOf } from './persona.js';
-import { newGame, choose, dropItem, packSlots, itemUsable, useItem, findItemUse, formatClock, historyRecord, updateReplay, statsFrom, hpLabel, MAX_HP, listNames, companionSummary, npcName, ROLES, DIFFICULTY, MAX_PARTY, infectDelay, mercyKill } from './engine.js';
+import { newGame, choose, dropItem, packSlots, slotsUsed, itemUsable, useItem, findItemUse, formatClock, historyRecord, updateReplay, statsFrom, hpLabel, MAX_HP, listNames, companionSummary, npcName, ROLES, DIFFICULTY, MAX_PARTY, infectDelay, mercyKill } from './engine.js';
 import { makeSeed, cleanSeed } from './rng.js';
 import { sceneSVG } from './scenes.js';
 import { buildRecap } from './recap.js';
@@ -82,10 +82,28 @@ async function refreshBudz() {
   S.settings.crewV7 = true;
   try { await S.store.setSettings(S.settings); } catch {}
 }
+// Update 26: friendlier default descriptions (only if the description was never edited).
+const CREW_V22_DESC = {"leyla": 3744462567, "bravo": 1454674107, "chris": 2443596594, "hiwi": 3225508076, "dardan": 1900334934, "isma": 4117057359, "doa": 1778296123, "toddy": 4086531529, "gaza": 4031834318, "loni": 1869814474}; // fingerprints of the old default descriptions
+const fp = (str) => { let x = 0; for (const ch of String(str)) x = (Math.imul(x, 31) + ch.charCodeAt(0)) >>> 0; return x; };
+async function refreshDescriptions() {
+  if (S.settings.crewV8) return;
+  const fresh = Object.fromEntries(starterCrew([]).map((c) => [c.name.toLowerCase(), c]));
+  for (let i = 0; i < S.chars.length; i++) {
+    const c = S.chars[i];
+    const k = String(c.id).replace('c_starter_', '');
+    if (/^c_starter_/.test(c.id) && fresh[k] && CREW_V22_DESC[k] && fp(c.description) === CREW_V22_DESC[k]) {
+      S.chars[i] = { ...c, description: fresh[k].description };
+      try { await S.store.saveCharacter(S.chars[i]); } catch {}
+    }
+  }
+  S.settings.crewV8 = true;
+  try { await S.store.setSettings(S.settings); } catch {}
+}
 async function seedTeamLeyla() {
   await refreshCrew();
   await addBudz();
   await refreshBudz();
+  await refreshDescriptions();
   // Update 12: Chris's look was refined. Only touch him if he is still the untouched Update 11 version.
   if (!S.settings.crewV3) {
     const i = S.chars.findIndex((c) => c.id === 'c_starter_chris');
@@ -170,7 +188,7 @@ function streamPlay(g, a) {
   const castChars = cur.scene.cast.map((id) => party.find((p) => p.id === id)).filter(Boolean);
   const page = S.spage === 'vote' ? 'vote' : 'story';
   const sel = S.sel != null ? cur.choices[S.sel] : null;
-  const invCount = g.inv.length;
+  const invCount = slotsUsed(g, a);
   let n = 0;
   const sec = (t) => `<div class="sec-h"><span class="sec-n">${++n}</span>${t}</div>`;
   const chips = last ? `<div class="chips">${last.gained.map((x) => `<span class="chip g">＋ ${h(x)}</span>`).join('')}${last.lost.map((x) => `<span class="chip r">－ ${h(x)}</span>`).join('')}${last.hurt.filter((x) => !last.deaths.includes(x)).map((x) => `<span class="chip r">🩸 ${h(x)} hurt</span>`).join('')}${last.healed.map((x) => `<span class="chip g">✚ ${h(x)} healed</span>`).join('')}${(last.left || []).map((x) => `<span class="chip r">🎒 full: ${h(x)} left behind</span>`).join('')}${last.deaths.map((x) => `<span class="chip dead">☠ ${h(x)} died</span>`).join('')}</div>` : '';
@@ -340,7 +358,7 @@ const SCREENS = {
     const castChars = cur.scene.cast.map((id) => party.find((p) => p.id === id)).filter(Boolean);
     const sel = S.sel != null ? cur.choices[S.sel] : null;
     const last = g.last;
-    const invCount = g.inv.reduce((n, i) => n + 1, 0);
+    const invCount = slotsUsed(g, a);
     return `<div class="play ${S.flash ? 'flash' : ''}" style="--accent:${a.colour}">
       <header class="topbar">
         <button class="icon-btn" data-a="homeConfirm" aria-label="Home">🏠</button>
@@ -660,7 +678,7 @@ function packHTML() {
   const sel = p.item ? g.inv.find((i) => i.id === p.item) : null;
   const d = sel ? a.items[sel.id] : null;
   return `<div class="pack-overlay"><div class="pack panel" role="dialog" aria-label="Backpack">
-    <div class="pack-head"><h2>🎒 Backpack <small class="slots ${g.inv.length >= packSlots(g) ? 'full' : ''}">${g.inv.length}/${packSlots(g)} slots</small></h2><button class="btn small" data-a="closePack">◀ BACK</button></div>
+    <div class="pack-head"><h2>🎒 Backpack <small class="slots ${slotsUsed(g, a) >= packSlots(g) ? 'full' : ''}">${slotsUsed(g, a)}/${packSlots(g)} slots</small></h2><button class="btn small" data-a="closePack">◀ BACK</button></div>
     <p class="note">Space is limited. When the backpack is full, new finds get left behind. Save things for when they really matter, or drop something to make room.</p>
     ${p.msg ? `<div class="pack-msg ${p.ok ? 'ok' : 'no'}">${h(p.msg)}</div>` : ''}
     ${g.inv.length ? `<div class="pack-grid">${[...g.inv].sort((x, y) => (itemUsable(g, a, y.id) ? 1 : 0) - (itemUsable(g, a, x.id) ? 1 : 0)).map((i) => { const it = a.items[i.id]; const u = itemUsable(g, a, i.id); return `<button class="pack-item ${p.item === i.id ? 'on' : ''} ${u ? 'usable' : 'dull'}" data-a="packSel" data-id="${i.id}" aria-label="${h(it.name)}${u ? ', can be used now' : ', nothing to use it on right now'}">${iconSVG(it.icon, 36)}<span>${h(it.name)}</span>${i.qty > 1 || it.max > 1 ? `<b class="qty">×${i.qty}</b>` : ''}${u ? '<i class="use-dot">✨</i>' : ''}</button>`; }).join('')}</div>`
@@ -733,9 +751,9 @@ const A = {
     const c = S.chars.find((x) => x.id === d.id);
     const open = () => { S.editing = { ...structuredClone(c), isNew: false }; go('editor'); };
     if (!/^c_starter_/.test(c.id)) return open();
-    modal('⚠️ Editing a Team Leyla character', `<p><b>${h(c.name)}</b> is one of the 14 default characters.</p>
+    modal('⚠️ Editing a Team Leyla character', `<p><b>${h(c.name)}</b> is one of the 15 default characters.</p>
       <p>You can change their look, name, role and tags. This will change their default settings: their role decides what they are good at in the story, and their tags and description are what you see in the library.</p>
-      <p><b>The way they talk and behave stays the same.</b> Their personality, jokes and special options are built in, even if you rename them.</p>`,
+      <p><b>The way they talk and behave stays the same</b>, even if you rename them.</p>`,
       [{ label: 'Cancel' }, { label: 'Edit anyway', cls: 'green', fn: open }]);
   },
   delChar(d) {
@@ -874,7 +892,10 @@ async function doImport() {
 
 const INTEREST = { pet: '🐾 pet', bake: '🧁 cooking & baking', game: '🎮 gaming', selfie: '📸 selfies & fame', farm: '🐄 animals & outdoors', beauty: '💅 nails, hair & fashion', sport: '⚽ sport & speed', fix: '🔧 fixing & building', mystery: '🕵️ mystery', army: '🪖 army stuff', music: '🎵 music' };
 function talkPreviewHTML(c) {
+  // the built-in crew's way of talking is a surprise: never previewed
+  if (/^c_starter_/.test(c.id || '')) return `<div class="panel talk-prev"><div class="lbl">💬 HOW THEY WILL TALK</div><p class="note">Their way of talking is built in. You'll find out in the story.</p></div>`;
   const t = sampleTalk({ id: c.id || '', name: c.name || '', traits: c.traits || [], role: c.role, description: c.description || '' }, petOf(c).pet);
+  if (t.persona) return `<div class="panel talk-prev"><div class="lbl">💬 HOW THEY WILL TALK</div><p class="note">Their way of talking is built in. You'll find out in the story.</p></div>`;
   const head = t.persona ? `Their built-in Team Leyla personality decides how they talk:`
     : `Talks in a <b>${h(t.voice)}</b> way${t.interests.length ? `, and will bring up: ${t.interests.map((k) => INTEREST[k] || k).join(', ')}` : ''}. They also get their own special options in the story.`;
   return `<div class="panel talk-prev"><div class="lbl">💬 HOW THEY WILL TALK</div><p class="note">${head}</p>${t.lines.map((l) => `<p class="talk-line">${h(l)}</p>`).join('')}</div>`;

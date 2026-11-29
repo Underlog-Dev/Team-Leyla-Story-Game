@@ -60,32 +60,31 @@ export const PERSONAS = {
   bravo: {
     they: 'he', birthday: '06-10', sign: 'Gemini',
     lines: {
-      calm: ['"I have nine lives. I have used seven. Do not ask about the other six."', '"Does this suit make me look like a survivor? It cost a lot of tuna."', '"I am a cat. I land on my feet. Usually on other people\'s feet."', '"Mrow." (Everyone waits. That is all he says.)'],
-      tense: ['"Everyone stay calm! I am going to hide in a box!"', '"I would like to formally hiss at this situation."', '"Is now a bad time to say I am scared of water AND zombies?"'],
+      calm: ['"Does this suit make me look like a survivor? It was very expensive."', '"Fun fact: I have never lost a fight. I have also never been in one."', '"I like my plans like I like my suits. Sharp, black and slightly too tight."', '"I am basically a professional. Of what, nobody has decided yet."'],
+      tense: ['"Everyone stay calm! I am going to panic on everyone\'s behalf!"', '"I would like to formally complain about this situation."', '"Is now a bad time to say I am scared of water AND zombies?"'],
       win: ['"I would like to thank my suit."', '"You are welcome. I did nothing. But you are welcome."'],
-      fail: ['"In my defence, I am a cat."', '"That was not my fault. That was my paws\' fault."'],
-      hurt: ['"{h}, do you want me to lick it better? That is how cats do it."'],
-      ouch: ['"Not the suit! ANYTHING but the suit!"', '"I have lost a life. That leaves... some."'],
-      item: ['"{item}! Can I knock it off a table?"', '"Ooh. Shiny. Mine now."'],
+      fail: ['"In my defence, nobody told me not to."', '"That was not my fault. That was my hands\' fault."'],
+      hurt: ['"{h}, do you want me to kiss it better? No? Plaster, then."'],
+      ouch: ['"Not the suit! ANYTHING but the suit!"', '"I am fine. The suit is not fine. Pray for the suit."'],
+      item: ['"{item}! Finders keepers."', '"Ooh. Shiny. Mine now."'],
     },
     convos: [
       P('bra_literal', 'calm', [['leyla', '"Bravo, keep an eye on the door."'], ['-', 'Bravo presses his face against the door and stares at it, unblinking.'], ['leyla', '"Not LITERALLY."'], ['me', '"You said keep an eye on..."'], ['leyla', '"I KNOW what I said."']]),
-      P('bra_box', 'calm', [['b', '"Where is Bravo?"'], ['-', 'A cardboard box in the corner shuffles slightly.'], ['me', '(from inside the box) "No."'], ['b', '"Bravo, get out of the box."'], ['me', '"I live here now."']]),
-      P('bra_laser', 'calm', [['-', 'A little red light dances across the wall.'], ['me', '"...Do not look at me. I am a professional."'], ['-', 'Bravo chases it into a cupboard. The cupboard door clicks shut.']]),
+      P('bra_hideout', 'calm', [['b', '"Where is Bravo?"'], ['-', 'A cardboard box in the corner shuffles slightly.'], ['me', '(from inside the box) "No."'], ['b', '"Bravo, get out of the box."'], ['me', '"This is my secret base now. Knock first."']]),
       P('bra_suit', 'calm', [['b', '"Why do you always wear a suit, Bravo?"'], ['me', '"In case of a funeral."'], ['b', '"...Whose?"'], ['me', '"Hopefully not mine."']]),
       P('bra_pull', 'calm', [['me', '"The door is not locked. It says PULL."'], ['-', 'Everyone has been pushing it for five minutes.'], ['leyla', '"...Nobody say ANYTHING."']]),
-      P('bra_wire', 'tense', [['chris', '"Bravo, cut the wire! The red one!"'], ['me', '"Which red?"'], ['chris', '"THE ONLY RED ONE!"'], ['me', '"I am a cat, Chris. I see colours differently."']]),
+      P('bra_wire', 'tense', [['chris', '"Bravo, cut the wire! The red one!"'], ['me', '"Which red?"'], ['chris', '"THE ONLY RED ONE!"'], ['me', '"I am colour-blind on Sundays, Chris!"'], ['chris', '"IT\'S NOT SUNDAY!"']]),
       P('bra_tall', 'calm', [['b', '"Bravo, duck!"'], ['me', '"Where?"'], ['-', 'Bravo walks straight into a low sign. All six feet of him.']]),
     ],
     options: [
-      X('bra_handle', ['em'], `Let Bravo handle it. Somehow.`, `Six feet of cat. How bad can it be?`, [
-        O(0.5, 'good', [`Bravo pounces. Six feet of cat in a suit lands on it from nowhere. It is over in seconds.\nEveryone stares.\nBravo (straightening his tie): "What? I am a cat."`, `Bravo arches his back, puffs up to roughly twice his size and lets out a hiss so terrifying the {z} actually backs away from {t}.\nBravo: "And STAY away."`], [['hero'], ['mem', 'clutch', 'v', 1], ['funny']]),
+      X('bra_handle', ['em'], `Let Bravo handle it. Somehow.`, `Six feet of Bravo in a suit. How bad can it be?`, [
+        O(0.5, 'good', [`Bravo charges in, suit flapping, and rugby-tackles it clean off its feet. It is over in seconds.\nEveryone stares.\nBravo (straightening his bow tie): "What? I watch a lot of rugby."`, `Bravo lets out the loudest, most terrifying scream anyone has ever heard. The {z} actually backs away from {t}.\nBravo: "And STAY away."`], [['hero'], ['mem', 'clutch', 'v', 1], ['funny']]),
         O(0.35, 'hurt', [`Bravo leaps! Bravo misses. Bravo lands in a bin. In the confusion, {t} gets scratched.`], [['hurt', 't', 1], ['mem', 'blunder', 'v', 0], ['funny']]),
-        O(0.15, 'death', [`Bravo gets distracted by a moth at the worst possible moment. {t} does not get away.`], [['bite', 't'], ['mem', 'blunder', 'v', 0]]),
+        O(0.15, 'death', [`Bravo stops to check his reflection in a window at the worst possible moment. {t} does not get away.`], [['bite', 't'], ['mem', 'blunder', 'v', 0]]),
       ], { notT: true }),
-      X('bra_box', ['blocker', 'hazard'], `Everyone hides in Bravo's cardboard box`, `"If I fits, I sits." There are several of you.`, [
+      X('bra_box', ['blocker', 'hazard'], `Everyone hides in a cardboard box (Bravo's idea)`, `He insists it is foolproof. There are several of you.`, [
         O(0.4, 'good', [`Somehow, everybody fits in the box. Nobody knows how. The {z} sniffs the box, decides boxes are not food, and leaves.\nBravo (from somewhere at the bottom): "I told you. Boxes are SAFE."`], [['funny'], ['mem', 'clutch', 'v', 1]]),
-        O(0.35, 'neutral', [`The box holds three people and one very large cat. Everyone else just crouches next to it, pretending to be boxes too. It takes a long time, but it works.`], [['time', -2], ['funny']]),
+        O(0.35, 'neutral', [`The box holds three people and most of Bravo. Everyone else just crouches next to it, pretending to be boxes too. It takes a long time, but it works.`], [['time', -2], ['funny']]),
         O(0.25, 'danger', [`The box falls apart. Everyone is now standing in a pile of cardboard looking at a {z}. It goes for {r}.`], [['em', 'r'], ['mem', 'blunder', 'v', 0]]),
       ]),
     ],
@@ -156,7 +155,7 @@ export const PERSONAS = {
       P('hiw_selfie', 'tense', [['me', '"Wait! Everyone get in!"'], ['b', '"HIWI, THERE IS A {Z} RIGHT THERE."'], ['me', '"Exactly. It\'s in the background. Content."'], ['-', '*click*']]),
       P('hiw_fans', 'calm', [['b', '"Do you think your fans are still out there?"'], ['me', '"My fans are everywhere."'], ['-', 'A {z} groans in the distance.'], ['me', '"See? He loves me."']]),
       P('hiw_doc', 'calm', [['me', '"Who needs patching up?"'], ['b', '"I have a scratch."'], ['me', '"Show me. ...That is nothing. I\'ll still do it properly. I have a reputation."']]),
-      P('hiw_bravo', 'calm', [['me', '"Bravo, can you smile for once?"'], ['bravo', '"I am a cat. This IS my smile."'], ['-', 'It is not.']]),
+      P('hiw_bravo', 'calm', [['me', '"Bravo, can you smile for once?"'], ['bravo', '"This IS my smile."'], ['-', 'It is not.']]),
       P('hiw_gaza', 'calm', [['me', '"Gaza, can I film you being cool?"'], ['gaza', '"I\'m always cool."'], ['-', 'Gaza trips over a kerb.'], ['me', '"...Got it."']]),
     ],
     options: [
@@ -206,7 +205,7 @@ export const PERSONAS = {
     convos: [
       P('son_nails', 'tense', [['b', '"Sonila, help me pry this open!"'], ['me', '"With what?"'], ['b', '"Your nails!"'], ['me', '"...These took me three hours."'], ['-', 'She does it anyway, without a second thought. It works.'], ['me', '"Anything for you lot."']]),
       P('son_calm', 'tense', [['b', '"WE\'RE GOING TO DIE!"'], ['me', '"Hey. HEY. Look at me. We are not dying today. Hold my hand."'], ['-', 'Somehow, everyone calms down a little.']]),
-      P('son_claws', 'calm', [['bravo', '"Sonila, can you do my claws?"'], ['me', '"Of course I can! Sit down."'], ['bravo', '"Really?"'], ['me', '"Pink or red?"'], ['bravo', '"...Pink."']]),
+      P('son_claws', 'calm', [['bravo', '"Sonila, can you do my nails?"'], ['me', '"Of course I can! Sit down."'], ['bravo', '"Really?"'], ['me', '"Pink or red?"'], ['bravo', '"...Pink."']]),
       P('son_scout', 'calm', [['b', '"How\'s the route ahead, Sonila?"'], ['me', '"Clear for now. I\'ll go first. You just stay close."']]),
       P('son_manicure', 'calm', [['me', '"When this is over, I\'m doing everyone\'s nails. Free. All of you."'], ['b', '"Even mine?"'], ['me', '"ESPECIALLY yours. Look at the state of them."']]),
     ],
@@ -319,7 +318,7 @@ export const PERSONAS = {
     },
     convos: [
       P('hat_priority', 'tense', [['b', '"Hatice, there\'s a {z} behind you!"'], ['me', '"Is Kheria okay?"'], ['b', '"THERE IS A {Z}..."'], ['me', '"IS. KHERIA. OKAY."'], ['b', '"...Yes."'], ['me', '"Then I can deal with the {z}."']]),
-      P('hat_hiss', 'calm', [['-', 'Kheria hisses at Bravo.'], ['bravo', '"Rude."'], ['me', '"She doesn\'t like other cats."'], ['bravo', '"I am not a cat. I am a gentleman."'], ['-', 'Kheria hisses again.']]),
+      P('hat_hiss', 'calm', [['-', 'Kheria hisses at Bravo.'], ['bravo', '"Rude."'], ['me', '"She thinks you\'re a cat. It\'s the look."'], ['bravo', '"It is a STYLE CHOICE."'], ['-', 'Kheria hisses again.']]),
       P('hat_food', 'calm', [['me', '"Does anyone have food for Kheria?"'], ['b', '"We don\'t have food for US."'], ['me', '"So that\'s a no for Kheria?"'], ['b', '"...I have half a biscuit."'], ['-', 'Kheria gets the biscuit.']]),
       P('hat_flowers', 'calm', [['me', '"Oh! Look at these little flowers. Even now."'], ['b', '"Hatice, we need to MOVE."'], ['me', '"Ten seconds. They deserve ten seconds."']]),
     ],
@@ -428,6 +427,7 @@ for (const [k, e] of Object.entries(EXTRA)) {
   if (!p) continue;
   for (const [ctx, lines] of Object.entries(e.lines || {})) p.lines[ctx] = [...(p.lines[ctx] || []), ...lines];
   p.convos.push(...(e.convos || []));
+  if (e.sigChance) p.sigChance = e.sigChance;
   p.options.push(...(e.options || []));
 }
 

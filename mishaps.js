@@ -129,6 +129,34 @@ export const MISHAPS = [
   M('soapbox', 'any', 'any', 'stood on a box that was full of air', `{v} climbs onto a box to get a better look. It is an empty cardboard box. It folds instantly.`),
   M('yawn', 'any', 'any', 'yawned so loudly it echoed', `{v} lets out the biggest, loudest yawn of their life at exactly the wrong moment.`, { noise: true }),
   M('cheered', 'any', 'flee', 'stopped to high-five someone mid-escape', `{v} stops mid-escape to high-five a teammate. The teammate is busy running. {v} is left with their hand in the air.`),
+  // ---------- Bravo only ----------
+  M('bra_cucumber', 'any', 'any', 'dropped his cucumber and was frightened by it', `Bravo drops his cucumber. He looks down, sees something long and green lying right next to his foot, completely forgets it's his, and leaps about six feet in the air in pure terror. He lands on everything.`, { who: 'bravo', item: 'cucumber', r: [['b', '"It\'s YOUR cucumber, Bravo!"'], ['v', '"I KNOW. It still got me."']] }),
+  M('bra_bowtie', 'any', 'flee', 'got his bow tie caught in a closing door', `The door slams shut behind Bravo, with his bow tie still on the other side of it.`, { who: 'bravo' }),
+  M('bra_reflection', 'any', 'any', 'had a fight with his own reflection', `Bravo sees a tall figure in a black suit glaring at him from across the room. He puts his fists up. So does the other guy. It is a mirror. Bravo loses.`, { who: 'bravo' }),
+  M('bra_shoes', 'any', 'flee', 'tripped over his own enormous shoes', `Bravo's shoes are very, very big. While running, the left one gets in the way of the right one.`, { who: 'bravo' }),
+  M('bra_duck', 'any', 'flee', 'was told to duck and asked "where?"', `Somebody yells "BRAVO, DUCK!" Bravo looks around for a duck. He walks straight into the low sign.`, { who: 'bravo', r: [['v', '"I didn\'t SEE a duck!"']] }),
+  M('bra_suit', 'any', 'any', 'stopped to brush dust off his suit at the worst moment', `Bravo notices a smudge on his suit. He cannot let it go. He stops, right there, to brush it off very carefully, and is still brushing when trouble arrives.`, { who: 'bravo', r: [['v', '"It\'s a GOOD suit!"']] }),
+  M('bra_pose', 'any', 'any', 'struck a heroic pose on a wobbly table', `Bravo climbs onto a table to strike a heroic pose for everyone. The table has three legs. Then it has two.`, { who: 'bravo' }),
+  M('bra_literal', 'any', 'any', 'was told to keep an eye on the door, and did, very closely', `Someone tells Bravo to keep an eye on the door. Bravo presses his face right up against it. Somebody opens the door.`, { who: 'bravo', r: [['b', '"Not LITERALLY!"']] }),
+  M('bra_hug', 'any', 'flee', 'tried to hug a friend mid-escape and hugged a lamp post', `Mid-escape, Bravo turns round for a celebratory hug, eyes shut, arms wide. He hugs a lamp post. At speed.`, { who: 'bravo' }),
+  // ---------- Toddy only ----------
+  M('tod_hat', 'any', 'flee', 'ran with his bucket hat over his eyes', `Toddy's bucket hat slips down over his eyes mid-sprint. He refuses to stop and fix it. He keeps running, totally blind, and finds a wall with his whole body.`, { who: 'toddy', r: [['v', '"The hat stays ON."']] }),
+  M('tod_parkour', 'any', 'flee', 'attempted parkour he learned from a video', `Toddy shouts "PARKOUR!" and runs at a wall to do a flip off it. He has watched a video about this once. The wall wins.`, { who: 'toddy', r: [['b', '"Did you just shout PARKOUR?"'], ['v', '"It\'s the rules."']] }),
+  M('tod_disguise', 'any', 'any', 'pretended to be a zombie a bit too well', `Toddy decides to blend in by moaning and limping like a zombie. He is so convincing that {zs} ignore him, and so does one of his own team, who hits him with a bin lid.`, { who: 'toddy' }),
+  M('tod_trolley', 'city', 'flee', 'rode a shopping trolley down the stairs', `Toddy: "Hear me out. Trolley. Stairs. Speed." Nobody hears him out. He does it anyway.`, { who: 'toddy' }),
+  M('tod_cannonball', 'any', 'any', 'cannonballed into a puddle that was much shallower than it looked', `Toddy sees a big puddle and yells "CANNONBALL!" before anyone can stop him. It is about two centimetres deep.`, { who: 'toddy', r: [['v', '"It looked DEEPER."']] }),
+  M('tod_rope', 'any', 'any', 'tried to swing across on a string of fairy lights', `Toddy grabs a string of old fairy lights, yells "WATCH THIS!", and swings. The fairy lights are plugged in at one end only. Physics is not on his side.`, { who: 'toddy' }),
+  M('tod_shoelaces', 'any', 'flee', 'tied his own shoelaces together to "save time"', `Earlier, Toddy tied his shoelaces together "so they don't come undone". Now he has to run.`, { who: 'toddy', r: [['b', '"Why would you DO that?"'], ['v', '"They didn\'t come undone, though, did they?"']] }),
+  M('tod_scare', 'any', 'any', 'jumped out to scare everyone and scared a zombie instead', `Toddy hides behind a door to jump out and scare the group as a joke. Something else walks through the door first.`, { who: 'toddy' }),
+  M('tod_lean', 'any', 'any', 'leaned on something that was not there', `Toddy goes to lean casually against a wall, very cool, mid-sentence. There is no wall. It was a gap.`, { who: 'toddy', r: [['v', '(from the floor) "Still cool."']] }),
+  M('tod_dare', 'any', 'any', 'did his own dare', `Toddy: "I bet nobody could jump from that box to that box." Nobody takes the bet. Toddy takes his own bet. Toddy loses his own bet.`, { who: 'toddy' }),
+
+  // ---------- Sonila only (nail technician) ----------
+  M('son_nail', 'any', 'any', 'broke a nail. A gel one', `Sonila grabs a door frame to swing round the corner and hears it: a tiny, terrible snap. Her nail. Her GEL nail. She goes down like she has been shot.`, { who: 'sonila', hurtOnly: true, r: [['v', '"MY NAIL!"'], ['b', '"Sonila, are you bleeding?"'], ['v', '"WORSE."']] }),
+  M('son_file', 'any', 'any', 'stopped to file a chipped nail at the worst moment', `Sonila notices a chip in her nail polish. She cannot ignore it. She stops, right there, gets out a nail file, and starts filing. It does not go well.`, { who: 'sonila', hurtOnly: true, r: [['b', '"Are you FILING YOUR NAILS right now?"'], ['v', '"It was snagging! It could have caught on something!"']] }),
+  M('son_acrylic', 'any', 'flee', 'got an acrylic nail stuck in a zip', `Sonila's acrylic nail gets stuck in the zip of her jacket mid-escape. She runs the rest of the way with one arm stuck to her own chest.`, { who: 'sonila', hurtOnly: true }),
+  M('son_wet', 'any', 'any', 'refused to touch anything until her polish was dry', `Sonila painted her nails during the last rest. They are still wet. She refuses to touch anything, including the railing, the door and the floor when she trips.`, { who: 'sonila', hurtOnly: true, r: [['v', '"Do NOT make me smudge these."']] }),
+  M('son_cuticle', 'any', 'any', 'tried to fix someone else\'s cuticles mid-crisis', `Sonila looks down at somebody's hands mid-crisis and gasps. "Your CUTICLES." She reaches over to fix them, takes her eyes off everything else for one second, and walks straight into a shelf.`, { who: 'sonila', hurtOnly: true }),
   M('ownhat', 'any', 'flee', 'went back for their hat', `{v}'s hat blows off. {v} goes back for it. Of course {v} goes back for it.`),
 ];
 
@@ -158,14 +186,17 @@ export const DEATH_REACT = [
 export function envOf(adv) { return adv.env || adv.words?.place || 'any'; }
 
 // Pick an accident that fits and has not happened this game (or in recent games).
-export function pickMishap(s, adv, r, { flee = false, death = false } = {}) {
+export function pickMishap(s, adv, r, { flee = false, death = false, persona = null } = {}) {
   const env = envOf(adv);
   const used = new Set([...(s.bt?.mishapIds || []), ...(s.bt?.avoidMishaps || [])]);
-  let pool = MISHAPS.filter((m) => (m.env.includes('any') || m.env.includes(env)) && (m.sit === 'any' || flee) && !(death && m.hurtOnly) && !used.has(m.id));
-  if (!pool.length) pool = MISHAPS.filter((m) => (m.env.includes('any') || m.env.includes(env)) && !(death && m.hurtOnly) && !(s.bt?.mishapIds || []).includes(m.id));
+  const fits = (m) => (m.env.includes('any') || m.env.includes(env)) && !(death && m.hurtOnly)
+    && (!m.who || m.who === persona) && (!m.item || s.inv.some((i) => i.id === m.item));
+  let pool = MISHAPS.filter((m) => fits(m) && (m.sit === 'any' || flee) && !used.has(m.id));
+  if (!pool.length) pool = MISHAPS.filter((m) => fits(m) && !(s.bt?.mishapIds || []).includes(m.id));
   if (!pool.length) return null;
-  // setting-specific accidents are a little more likely, so they feel like they belong
-  return r.weighted(pool, (m) => (m.env.includes(env) ? 2 : 1) * (m.sit === 'flee' && flee ? 1.5 : 1));
+  // setting-specific accidents are a little more likely, so they feel like they belong;
+  // and Bravo usually gets one of his very own
+  return r.weighted(pool, (m) => (m.who ? (m.item ? 30 : 10) : 1) * (m.env.includes(env) ? 2 : 1) * (m.sit === 'flee' && flee ? 1.5 : 1));
 }
 // For noise and wrong turns, the danger comes to them.
 const NOISE_HURT = [` A {z} comes to see what the fuss is and gets a hand on {v} before the others drag them clear.`, ` Two {zs} arrive to investigate. {v} gets out, but not in one piece.`, ` Something comes running. {v} is the closest, and comes off worst.`];

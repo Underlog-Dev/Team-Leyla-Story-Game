@@ -429,6 +429,63 @@ export function chainEvents(A) {
   ];
 }
 
+// ---------- Bravo's cucumber (a running joke) ----------
+// Only Bravo ever picks it up, only once per story, and it never does any damage.
+function cucumberEvents(A) {
+  const E = (id, o) => ({ id: `${A}_${id}`, ...o });
+  const take = (t) => [['item', 'cucumber'], ['flag', 'cucumber'], ['mem', 'cucumber', '%bravo', 1], ['funny'], ...(t ? [['time', t]] : [])];
+  return [
+    E('cx_cucumber', {
+      cat: 'humour', loc: '*', req: { persona: 'bravo', not: 'cucumber', minStage: 2, maxStage: 20 }, w: 10, title: `The Cucumber`,
+      text: [`In the middle of everything, sitting all on its own, there is a cucumber. Just one. Perfectly green. Nobody knows why it is here.\nBravo has seen it. Bravo looks left. Bravo looks right. Then, very, very slowly, he picks it up and slides it into his jacket pocket.`, `Everyone is busy checking the exits, so nobody notices at first. Then {b} turns round.\nBravo is holding a cucumber. He stares at {b}. {b} stares at him. Without breaking eye contact, Bravo slowly lowers the cucumber into his pocket.`],
+      cast: ['a=%bravo', 'b'], say: [['b', `"Bravo. What was that?"`], ['a', `"What was what?"`]],
+      choices: [
+        C(`Ask Bravo why he needs a cucumber`, `He will have a reason. It will not be a good one.`, [O(1, 'item', `Bravo: "It is a secret weapon."\n{b}: "It's a cucumber."\nBravo: "That is what makes it secret."\nBravo pats his pocket. The cucumber is staying.`, take(0))]),
+        C(`Pretend nobody saw that`, `Some things are better left alone.`, [O(1, 'item', `Everyone looks away and carries on as if nothing happened.\nBravo walks on, very proud, with a cucumber-shaped bulge in his jacket.`, take(0))]),
+        C(`Make Bravo put it back`, `We are NOT carrying a cucumber.`, [O(1, 'item', `Bravo sighs and puts the cucumber back. Everyone moves on.\nTen seconds later, the cucumber is back in Bravo's pocket. Nobody saw him go back for it. Nobody ever does.`, take(0))]),
+        C(`Look around for another cucumber`, `If Bravo gets one, maybe everyone should.`, [O(1, 'item', `There are no other cucumbers. There was only ever one cucumber, and it is Bravo's now.\nBravo: "Find your own destiny."`, take(-1))]),
+        C(`Keep moving. No time for this.`, `Absolutely no time for this.`, [O(1, 'item', `Everyone keeps moving. Bravo keeps moving too. With the cucumber.`, take(0))]),
+      ],
+    }),
+  ];
+}
+// Toddy's big idea: once per story, he has a plan. Everyone has opinions about it.
+function toddyEvents(A) {
+  const E = (id, o) => ({ id: `${A}_${id}`, ...o });
+  return [
+    E('cx_toddyplan', {
+      cat: 'humour', loc: '*', req: { persona: 'toddy', not: 'toddyplan', minStage: 3 }, w: 5, title: `Toddy Has A Plan`,
+      text: [`Toddy has gone very quiet. Everybody knows that this is a bad sign. Then he stands up, pushes his bucket hat back, and says the words everyone has been dreading: "Okay. I've got a plan."`],
+      cast: ['a=%toddy', 'b'], say: [['b', `"No."`], ['a', `"You haven't even HEARD it."`], ['b', `"I don't need to."`]],
+      choices: [
+        C(`Hear Toddy out`, `Just to be fair. Just this once.`, [
+          O(0.4, 'good', `Toddy: "We go through the roof."\n{b}: "We're on the ground floor."\nToddy: "So we go UP, then through the roof."\nIt makes no sense. It also, somehow, works: the stairs to the roof lead straight past everything. Toddy is unbearable about it for the rest of the day.`, [['flag', 'toddyplan'], ['time', 1], ['funny'], ['mem', 'clutch', 'a', 1]]),
+          O(0.6, 'hurt', `Toddy explains the plan. It involves a mattress, a fire escape and "a lot of belief". He demonstrates it himself before anyone can stop him. The mattress was not where he thought it was.`, [['flag', 'toddyplan'], ['hurt', 'a', 1], ['funny'], ['mem', 'blunder', 'a', 0]]),
+        ]),
+        C(`Let Toddy try his plan, but alone`, `Everyone else watches from a safe distance.`, [
+          O(0.5, 'neutral', `Toddy goes off to try the plan by himself. There is a crash, a long silence, then a thumbs up from round the corner.\nToddy: "Didn't work. Fun, though."`, [['flag', 'toddyplan'], ['time', -1], ['funny']]),
+          O(0.5, 'item', `Toddy goes off alone. Ten minutes later he comes back, covered in dust, wearing his hat backwards, and holding {loot}.\nToddy: "Don't ask how. I don't know either."`, [['flag', 'toddyplan'], ['loot'], ['time', -1]]),
+        ]),
+        C(`Make Toddy promise not to do anything stupid`, `He will promise. That's the easy bit.`, [
+          O(1, 'neutral', `Toddy: "I promise."\nTwo minutes later he is halfway up a lamp post.\nToddy: "This isn't stupid. This is RECONNAISSANCE."\nIt is stupid. But he does spot a quieter way through.`, [['flag', 'toddyplan'], ['time', 1], ['funny']]),
+        ]),
+        C(`Vote on it`, `Democracy will save us from Toddy.`, [
+          O(1, 'neutral', `Everyone votes no. Toddy votes yes four times. The plan is cancelled. Toddy sulks under his hat for a whole stage.`, [['flag', 'toddyplan'], ['funny']]),
+        ]),
+        C(`Ignore him and keep moving`, `Toddy will get over it. Probably.`, [
+          O(1, 'neutral', `Everyone keeps walking. Toddy keeps explaining the plan, to nobody, the entire way.`, [['flag', 'toddyplan']]),
+        ]),
+      ],
+    }),
+  ];
+}
+
+// Using the cucumber: it bonks off the zombie's head and does no damage at all.
+const CUCUMBER_USE = { consume: 0, o: [
+  O(0.5, 'hurt', [`Bravo pulls out the cucumber and swings it with everything he has.\nBONK.\nIt bounces off the {z}'s head. Zero damage. The {z} doesn't even blink, and {t} still takes the hit.\nBravo: "...It's warming up."`, `Bravo: "STAND BACK!"\nHe whips out the cucumber and bonks the {z} right on the head. BONK. Zero damage. The {z} just looks a bit insulted, and {t} gets hurt anyway.\nBravo (to the cucumber): "We'll talk about this later."`], [['hurt', 't', 1], ['funny']]),
+  O(0.5, 'good', [`Bravo throws the cucumber. It bonks straight off the {z}'s head and does absolutely nothing.\nThe {z} stops and stares at the cucumber on the floor, completely baffled, for just long enough for {t} to get away.\nBravo picks it back up. "Secret weapon. Told you."`, `BONK. The cucumber hits the {z} square between the eyes. Zero damage. But it is so confused about being hit with a vegetable that it forgets what it was doing, and {t} slips free.\nBravo: "It's not about the damage. It's about the message."`], [['funny']]),
+], req: { persona: 'bravo' } };
+
 // A duck can always be squeezed in an emergency, from the backpack.
 const DUCK_USE = { consume: 0, o: [O(0.65, 'good', `SQUEAK!\nThe {z} snaps round towards the noise, and {t} rolls clear.\n{t}: "Saved by a DUCK."`, [['funny']]), O(0.35, 'hurt', `SQUEAK! It looks at the duck, then back at {t}, slightly annoyed.`, [['hurt', 't', 1]])] };
 
@@ -436,8 +493,9 @@ const DUCK_USE = { consume: 0, o: [O(0.65, 'good', `SQUEAK!\nThe {z} snaps round
 export function addComedy(adv) {
   adv.words = { z: 'zombie', zs: 'zombies', goal: 'safety', place: 'place', critter: 'pigeon', ...(adv.words || {}) };
   adv.items.duck = { name: `Rubber Duck`, icon: 'duck', desc: `Small, yellow and squeaky. Completely useless. Probably. (Squeeze it during an attack.)`, tags: ['squeaky'], qty: 1, max: 1, unique: true };
-  adv.events.push(...comedyEvents(adv.id), ...chainEvents(adv.id), ...moreEvents(adv));
-  for (const e of adv.events) if (e.cat === 'emergency') e.uses = { ...(e.uses || {}), duck: DUCK_USE };
+  adv.items.cucumber = { name: `Cucumber`, icon: 'cucumber', desc: `A secret weapon, perhaps? Bravo will not explain. (It lives in Bravo's pocket, so it takes no backpack space. Use it during an attack.)`, tags: ['silly'], qty: 1, max: 1, unique: true, pocket: true };
+  adv.events.push(...comedyEvents(adv.id), ...chainEvents(adv.id), ...moreEvents(adv), ...cucumberEvents(adv.id), ...toddyEvents(adv.id));
+  for (const e of adv.events) if (e.cat === 'emergency') e.uses = { ...(e.uses || {}), duck: DUCK_USE, cucumber: CUCUMBER_USE };
   adv.chaos = CHAOS;
   return adv;
 }

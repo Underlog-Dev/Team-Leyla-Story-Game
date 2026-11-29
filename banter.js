@@ -275,6 +275,12 @@ export const TEMPLATES = [
   T('cb_dead', 'cb', [['a', '"{m}, nobody believed you were dead earlier."'], ['m', '"The {z} did. For a second."'], ['b', '"It sniffed your ear."']], { mem: 'playdead' }),
   T('cb_shoe', 'cb', [['a', '"{m}, where is your other shoe?"'], ['m', '"With a {z}. It is a long story."'], ['b', '"It is a very short story. You threw it."']], { mem: 'shoe' }),
   T('cb_shoe2', 'cb', [['a', '"Still one shoe, {m}?"'], ['m', '"It is a look. A brave look."']], { mem: 'shoe' }),
+  T('cb_cuke1', 'cb', [['-', '{m} pats his jacket pocket, just to check. The cucumber is still there.'], ['a', '"Did he just check on the cucumber?"'], ['b', '"He checks on it every five minutes."']], { mem: 'cucumber', item: 'cucumber' }),
+  T('cb_cuke2', 'cb', [['a', '"{m}, why is your pocket moving?"'], ['m', '"It is not moving. It is a cucumber. Cucumbers do not move."'], ['a', '"Then why did you CHECK?"']], { mem: 'cucumber', item: 'cucumber' }),
+  T('cb_cuke3', 'cb', [['m', '"When the time comes, you will all thank me for the cucumber."'], ['a', '"The time is never going to come, {m}."'], ['m', '"That is exactly what the cucumber wants you to think."']], { mem: 'cucumber', item: 'cucumber' }),
+  T('cb_cuke4', 'cb', [['a', '"Can we at least eat the cucumber?"'], ['m', '"Absolutely not. It is not for eating."'], ['a', '"Then what is it FOR?"'], ['m', '"You will see."']], { mem: 'cucumber', item: 'cucumber' }),
+  T('cb_cuke5', 'cb', [['a', '"So the cucumber did zero damage."'], ['m', '"It did EMOTIONAL damage."']], { mem: 'cucumberused', item: 'cucumber' }),
+  T('cb_cuke6', 'cb', [['a', '"Are you still carrying that cucumber?"'], ['m', '"It has been through a lot. We both have."']], { mem: 'cucumberused', item: 'cucumber' }),
   T('cb_duck', 'cb', [['a', '"Why do we still have the duck?"'], ['m', '"The duck stays."'], ['b', '"What does the duck DO, {m}?"'], ['m', '"Nothing. Yet."']], { mem: 'duck' }),
   T('cb_duck2', 'cb', [['-', 'From somewhere in the backpack: a tiny squeak.'], ['a', '"Was that the duck?"'], ['m', '"She is excited."']], { mem: 'duck' }),
   T('cb_tester', 'cb', [['a', '"Should {m} go first again?"'], ['m', '"Why is it ALWAYS me?"'], ['b', '"You have a gift."']], { mem: 'tester' }),
@@ -511,6 +517,7 @@ function callbackLines(s, adv, H) {
     const m = s.bt.mem[t.mem];
     if (!m || s.stage - m.stage < (t.gap || 2) || m.calls >= 2) return false;
     if (t.ok !== undefined && m.ok !== t.ok) return false;
+    if (t.item && !s.inv.some((i) => i.id === t.item)) return false;
     const who = s.party.find((c) => c.id === m.who);
     if (!who) return false;
     if (t.dead ? who.alive : !who.alive) return false;
@@ -637,6 +644,38 @@ export function mishapBanter(s, adv, H, m) {
   return out;
 }
 
+// Signature lines: each crew member's running thing (Budz's Lord of the Rings
+// references, Doa's cakes, Isma's "sus", Kheria...). Much more likely when that
+// person is in the scene. Lines naming a crew member only appear if they are alive.
+const CREW_NAMES = ['Leyla', 'Bravo', 'Chris', 'Hyrisha', 'Hiwi', 'Dardan', 'Sonila', 'Isma', 'Doa', 'Toddy', 'Hatice', 'Gaza', 'Loni', 'Budz', 'Ikram'];
+export function signatureLines(s, adv, H, castIds, said, ecat) {
+  const r = H.r;
+  const serious = ['emergency', 'moral', 'finale', 'turn', 'timeout'].includes(ecat);
+  const al = H.alive(s);
+  const spoke = new Set(said.map((l) => l.who));
+  const aliveNames = new Set(al.map((c) => personaKey(c) && c.name).filter(Boolean));
+  const keys = aliveKeys(s);
+  s.bt.pl ||= [];
+  const cands = [];
+  for (const c of al) {
+    const p = personaOf(c);
+    if (!p?.lines?.sig || !p.sigChance || spoke.has(c.id) || (serious && !p.sigChance.tense)) continue;
+    cands.push({ c, p, w: castIds.includes(c.id) ? p.sigChance.cast : p.sigChance.party });
+  }
+  for (const x of r.shuffle(cands)) {
+    if (!r.chance(x.w)) continue;
+    const lines = x.p.lines.sig.filter((l) => !s.bt.pl.includes(x.c.id + l.slice(0, 24))
+      && CREW_NAMES.every((n) => n === x.c.name || !new RegExp('\\b' + n + '\\b').test(l) || (keys.has(n.toLowerCase()) && aliveNames.has(n))));
+    if (!lines.length) continue;
+    const l = r.pick(lines);
+    s.bt.pl.push(x.c.id + l.slice(0, 24));
+    s.bt.count[x.c.id] = (s.bt.count[x.c.id] || 0) + 1;
+    const other = al.filter((o) => o.id !== x.c.id);
+    return [{ who: x.c.id, text: H.fill(s, adv, l, { cast: { me: x.c.id }, me: x.c.id, tok: { other: other.length ? r.pick(other).name : 'everyone' } }) }];
+  }
+  return [];
+}
+
 // After a lost teammate comes back as one of the infected.
 export function returnBanter(s, adv, H, m) {
   const r = H.r;
@@ -682,7 +721,7 @@ export function returnHint(s, adv, H, ready) {
 // ---------------- character editor: how will they talk? ----------------
 export const TRAIT_TALK = {
   Funny: 'cracks jokes, even at terrible moments', Sarcastic: 'dry, eye-rolling comments', Nervous: 'panics, worries, hears every noise',
-  Brave: 'steps up and protects people', Reckless: 'wants to fight everything, terrible plans', Kind: 'looks after everyone, very caring',
+  Brave: 'steps up and protects people', Reckless: 'wants to fight everything, bold risky plans', Kind: 'looks after everyone, very caring',
   Intelligent: 'facts, maths and "technically..."', Practical: 'blunt, sensible, organised', Mysterious: 'cryptic and strange, knows things',
   Gamer: 'talks like life is a video game', Collector: 'obsessed with their collection, treats finds like rare cards', Foodie: 'always thinking about food', 'Nature lover': 'notices animals, plants and weather', Loyal: 'fiercely protective of the group',
 };

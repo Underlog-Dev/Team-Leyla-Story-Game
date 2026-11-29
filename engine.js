@@ -2,7 +2,7 @@
 // seeded Rng whose state lives in the game state, so saves resume exactly.
 import { Rng, hashSeed } from './rng.js';
 import { POOL } from './kit.js';
-import { initBanter, remember, sceneBanter, griefBanter, reactionBanter, mishapBanter, returnBanter, returnHint } from './banter.js';
+import { initBanter, remember, sceneBanter, griefBanter, reactionBanter, mishapBanter, returnBanter, returnHint, signatureLines } from './banter.js';
 import { CHAOS_BY_ID, SITUATION, ZNAMES } from './chaos.js';
 import { pickMishap, mishapText, envOf } from './mishaps.js';
 import { buildRecap } from './recap.js';
@@ -103,6 +103,8 @@ function reqOK(s, adv, req) {
   if (req.maxAlive && al.length > req.maxAlive) return false;
   if (req.injured && !al.some((c) => c.hp < MAX_HP)) return false;
   if (req.trait && !al.some((c) => hasTrait(c, req.trait))) return false;
+  if (req.persona && !al.some((c) => personaKey(c) === req.persona)) return false;
+  if (req.maxStage && s.stage > req.maxStage) return false;
   if (req.infected && !al.some((c) => c.infected && !c.infected.resolved)) return false;
   if (req.minClock !== undefined && s.clock < req.minClock) return false;
   if (req.minStage && s.stage < req.minStage) return false;
@@ -150,7 +152,7 @@ function castable(s, e) {
   const need = roles.filter((r) => !r.optional && !r.supplied);
   const al = alive(s);
   if (need.length > al.length) return false;
-  for (const r of need) if (r.req && r.req !== '@infected' && !al.some((c) => hasTrait(c, r.req))) return false;
+  for (const r of need) if (r.req && r.req !== '@infected' && !al.some((c) => (r.req[0] === '%' ? personaKey(c) === r.req.slice(1) : hasTrait(c, r.req)))) return false;
   return true;
 }
 
@@ -171,6 +173,7 @@ function castWith(s, roles, given) {
     if (role.supplied) { if (!role.optional) return null; continue; }
     let pool = alive(s).filter((c) => !used.has(c.id));
     if (role.req === '@infected') pool = pool.filter((c) => c.infected && c.infected.resolved !== 'cured');
+    else if (role.req && role.req[0] === '%') pool = pool.filter((c) => personaKey(c) === role.req.slice(1));
     else if (role.req) pool = pool.filter((c) => hasTrait(c, role.req));
     if (!pool.length) { if (role.optional) continue; return null; }
     const pick = r.weighted(pool, (c) => (1 / Math.pow(1 + c.involve, 2)) * (role.pref && hasTrait(c, role.pref) ? 5 : 1));
@@ -323,25 +326,27 @@ const STORY_FX = new Set(['flag', 'next', 'later', 'npc', 'end', 'cure', 'npclea
 function pickChaos(s, adv, e, cast, ci) {
   const sit = SITUATION[e.cat];
   if (!sit || !adv.chaos || e.companion || e.fewChoices || ci.length < 5 || s.stage <= 1 || e.id.includes('_cx_')) return null;
-  if (e.choices.some((c) => c.o.some((o) => o.loyalty))) return null;
   const r = rngOf(s);
   let rate = sit === 'em' ? 0.3 : 0.42;
+  // Bravo never lets anything happen to Leyla if he can help it
+  const tKey = cast.t ? personaKey(charById(s, cast.t)) : null;
+  if (sit === 'em' && tKey === 'leyla' && alive(s).some((c) => personaKey(c) === 'bravo')) rate = 0.75;
   if (s.stage - (s.bt.lastChaos ?? -9) <= 1) rate *= 0.4;
   if (!r.chance(rate)) return null;
   const al = alive(s);
   const sceneSeen = (x) => x.o.some((o) => (o.fx || []).some((f) => f[0] === 'nextcx' && (s.seen.includes(`${adv.id}_cx_ch_${f[1]}`) || s.pending.some((p) => p.id === `${adv.id}_cx_ch_${f[1]}`))));
-  const fits = (x) => (!x.env || x.env.includes(envOf(adv))) && (x.sits.includes(sit) || (e.cat === 'humour' && x.sits.includes('people'))) && reqOK(s, adv, x.req) && (sit !== 'em' || cast.t) && !sceneSeen(x);
+  const fits = (x) => (!x.env || x.env.includes(envOf(adv))) && (x.sits.includes(sit) || (e.cat === 'humour' && x.sits.includes('people'))) && reqOK(s, adv, x.req) && (sit !== 'em' || cast.t) && (!x.tPersona || x.tPersona === tKey) && !sceneSeen(x);
   s.bt.copt ||= {};
   const pool = [
     ...adv.chaos.filter((x) => fits(x) && (!x.notT || al.length >= 2)).map((x) => ({ x, who: null })),
     // decisions tied to a specific, living character (and not too often for the same person)
-    ...characterOptions(s).filter(({ x, who }) => fits(x) && !(x.notT && who === cast.t) && s.stage - (s.bt.copt[who] ?? -9) >= 4),
+    ...characterOptions(s).filter(({ x, who }) => fits(x) && !(x.notT && who === cast.t) && (x.tPersona || s.stage - (s.bt.copt[who] ?? -9) >= 4)),
   ];
   const words = (t) => String(t).toLowerCase().replace(/\{\w+\}/g, '').match(/[a-z]{4,}/g) || [];
   const have = ci.map((i) => new Set(words(e.choices[i].l)));
   const pool2 = pool.filter(({ x }) => { const w = words(x.l); return !have.some((h) => w.filter((k) => h.has(k)).length >= Math.max(2, Math.ceil(w.length * 0.6))); });
   if (!pool2.length) return null;
-  const { x, who } = r.weighted(pool2, ({ x, who }) => (who ? 1.4 : x.w || 1) / (1 + 3 * (s.bt.chaosSeen[x.id] || 0)));
+  const { x, who } = r.weighted(pool2, ({ x, who }) => (x.tPersona ? 30 : who ? 1.4 : x.w || 1) / (1 + 3 * (s.bt.chaosSeen[x.id] || 0)));
   // the volunteer is named on the option, so chat knows who they are sending
   if (who) { cast.v = who; s.bt.copt[who] = s.stage; }
   else {
@@ -353,7 +358,7 @@ function pickChaos(s, adv, e, cast, ci) {
   let slot;
   if (e.cat === 'travel') slot = ci.length - 1;
   else {
-    const bad = ci.map((i) => { const c = e.choices[i]; if (c.req || c.o.some((o) => (o.fx || []).some((f) => STORY_FX.has(f[0])))) return -1; const os = effectiveOutcomes(s, adv, c.o, e); const T = os.reduce((a, o) => a + o.p, 0) || 1; return os.filter((o) => BAD_KINDS.has(o.k)).reduce((a, o) => a + o.p, 0) / T; });
+    const bad = ci.map((i) => { const c = e.choices[i]; if (c.req || c.o.some((o) => o.loyalty || (o.fx || []).some((f) => STORY_FX.has(f[0])))) return -1; const os = effectiveOutcomes(s, adv, c.o, e); const T = os.reduce((a, o) => a + o.p, 0) || 1; return os.filter((o) => BAD_KINDS.has(o.k)).reduce((a, o) => a + o.p, 0) / T; });
     const safest = bad.indexOf(Math.min(...bad.filter((b) => b >= 0)));
     const opts = bad.map((b, k) => k).filter((k) => bad[k] >= 0 && k !== safest);
     if (!opts.length) return null;
@@ -410,6 +415,8 @@ function renderEvent(s, adv, e, cast) {
   if (s.bt) say.push(...returnHint(s, adv, H, returnable(s)));
   const ci = pickChoices(s, adv, e, cast);
   const chaos = pickChaos(s, adv, e, cast, ci);
+  // each crew member's running thing, more often when they're on screen
+  if (s.bt && !react) say.push(...signatureLines(s, adv, H, [...new Set(Object.values(cast))], say, e.cat));
   const choices = ci.map((i) => {
     const c = e.choices[i];
     const os = effectiveOutcomes(s, adv, c.o, e);
@@ -556,6 +563,24 @@ function pickTarget(s, who, ctx) {
   return c && c.alive ? [c] : [];
 }
 
+// Bravo jokes about Leyla all day, but if she is about to die, he may get there first.
+function protectLeyla(s, c, ctx, r) {
+  if (personaKey(c) !== 'leyla' || !s.bt) return false;
+  const b = alive(s).find((x) => personaKey(x) === 'bravo' && x !== c && !ctx.hurt.includes(x.id));
+  if (!b || (s.bt.protects || 0) >= 2 || !r.chance(0.4)) return false;
+  s.bt.protects = (s.bt.protects || 0) + 1;
+  b.hp -= 1; b.danger++; ctx.hurt.push(b.id); ctx.extraHurt.push(b.id);
+  remember(s, 'protect', b.id, true);
+  s.log.heroic.push({ stage: s.stage, text: `${b.name} threw himself in front of ${c.name}` });
+  const line = r.pick([
+    `At the very last second, ${b.name} slams into ${c.name} and knocks her out of the way, taking the blow himself. No joke. No speech. He just does it.`,
+    `${b.name} moves faster than anyone has ever seen him move, gets between ${c.name} and certain death, and takes the hit instead.`,
+  ]);
+  if (b.hp <= 0) { die(s, b, `died protecting ${c.name}`, ctx); ctx.saved = (ctx.saved || []).concat(line + ` It is the last thing ${b.name} ever does.`); }
+  else ctx.saved = (ctx.saved || []).concat(line + ` ${b.name} (wincing): "You're welcome. Don't make it weird."`);
+  return true;
+}
+
 function die(s, c, cause, ctx) {
   if (!c.alive) return;
   c.alive = false; c.hp = 0; c.cause = cause || 'succumbed to their injuries'; c.diedAt = s.stage;
@@ -567,12 +592,14 @@ function die(s, c, cause, ctx) {
 function adv_locName(s, ctx) { return ctx.adv?.locations[s.loc]?.name || ''; }
 
 export function packSlots(s) { return (DIFFICULTY[s.diff] || DIFFICULTY.medium).slots || 6; }
+// joke items (like Bravo's cucumber) ride along in a pocket, not a backpack slot
+export function slotsUsed(s, adv) { return s.inv.filter((i) => !adv.items[i.id]?.pocket).length; }
 function addItem(s, adv, id, qty, ctx) {
   const d = adv.items[id];
   if (!d) return false;
   const e = s.inv.find((i) => i.id === id);
   // the backpack only has so many slots: a new kind of item needs a free one
-  if (!e && s.inv.length >= packSlots(s) && ctx.resolving && id !== adv.cureItem) { ctx.leftBehind = (ctx.leftBehind || []).concat(d.name); ctx.itemName = d.name; return true; }
+  if (!e && slotsUsed(s, adv) >= packSlots(s) && ctx.resolving && id !== adv.cureItem && !d.pocket) { ctx.leftBehind = (ctx.leftBehind || []).concat(d.name); ctx.itemName = d.name; return true; }
   const q = qty || d.qty || 1;
   if (e) { if (d.unique) return false; e.qty = Math.min(d.max || 99, e.qty + q); }
   else s.inv.push({ id, qty: q });
@@ -621,6 +648,7 @@ function applyFx(s, adv, fx, ctx) {
         for (const c of targets) {
           c.hp -= a2 || 1; c.danger++; ctx.hurt.push(c.id);
           if (c.hp <= 0) {
+            if (protectLeyla(s, c, ctx, r)) { c.hp = 1; continue; }
             const medic = alive(s).find((x) => x.role === 'Medic' && x !== c);
             if (medic && r.chance(0.45)) { c.hp = 1; ctx.saved = (ctx.saved || []).concat(`${medic.name} keeps ${c.name} alive with some desperate first aid.`); }
             else die(s, c, a3 || 'succumbed to their injuries', ctx);
@@ -629,7 +657,7 @@ function applyFx(s, adv, fx, ctx) {
         break;
       }
       case 'heal': for (const c of pickTarget(s, a1 || 'injured', ctx)) { c.hp = Math.min(MAX_HP, c.hp + (a2 || 1)); ctx.healed.push(c.id); } break;
-      case 'bite': for (const c of pickTarget(s, a1, ctx)) die(s, c, 'bitten by the infected', ctx); break;
+      case 'bite': for (const c of pickTarget(s, a1, ctx)) { if (protectLeyla(s, c, ctx, r)) continue; die(s, c, 'bitten by the infected', ctx); } break;
       case 'kill': for (const c of pickTarget(s, a1, ctx)) { if (a3 === 'hero') { s.flags.sacrifice = true; s.log.heroic.push({ stage: s.stage, text: `${c.name} ${a2}` }); } die(s, c, a2, ctx); } break;
       case 'infect': for (const c of pickTarget(s, a1, ctx)) { if (!c.infected) { c.infected = { at: s.stage, resolved: false }; c.danger++; if (adv.revealEvent) s.pending.push({ id: adv.revealEvent, cast: { t: c.id } }); } } break;
       case 'restrain': for (const c of pickTarget(s, a1, ctx)) if (c.infected && !c.infected.resolved) c.infected.resolved = 'restrained'; break;
@@ -751,12 +779,15 @@ function tryMishap(s, adv, ev, o, label, ctx) {
   if (!c) return null;
   const death = !c.alive;
   const list = (s.bt.mishaps ||= []);
-  if (list.length >= MISHAP_RATE.max || (death && list.filter((m) => m.death).length >= MISHAP_RATE.maxDeaths)) return null;
+  if (list.length >= MISHAP_RATE.max + (['bravo', 'toddy'].includes(personaKey(c)) ? 2 : 0) || (death && list.filter((m) => m.death).length >= MISHAP_RATE.maxDeaths)) return null;
   if (list.length && s.stage - list[list.length - 1].stage < MISHAP_RATE.gap) return null;
   const r = rngOf(s);
-  if (!r.chance(death ? MISHAP_RATE.death : MISHAP_RATE.hurt)) return null;
+  // some characters have more accident-prone storylines than others
+  const persona = personaKey(c);
+  const silly = persona === 'bravo' || persona === 'toddy' ? 3 : persona === 'sonila' ? 2 : 1;
+  if (!r.chance((death ? MISHAP_RATE.death : MISHAP_RATE.hurt) * silly)) return null;
   const flee = ev.cat === 'emergency' || death || FLEE_WORDS.test(label || '');
-  const m = pickMishap(s, adv, r, { flee, death });
+  const m = pickMishap(s, adv, r, { flee, death, persona });
   if (!m) return null;
   const W = adv.words || {};
   const tok = { v: c.name, ZSU: String(W.zs || 'zombies').toUpperCase() };
@@ -780,8 +811,8 @@ function resolveOutcome(s, adv, ev, o, label, meta = {}) {
   if (meta.chaos && ctx.cast.v) { const others = alive(s).filter((c) => c.id !== ctx.cast.v); if (others.length) { const c = r.weighted(others, (c) => 1 / Math.pow(1 + c.danger, 2)); ctx.r = c.id; ctx.cast.r = c.id; } }
   applyFx(s, adv, o.fx, ctx);
   let text = fill(s, adv, o.t, ctx);
-  const returned = meta.chaos ? null : tryReturn(s, adv, ev, o, label, ctx);
-  const mishap = meta.chaos || returned ? null : tryMishap(s, adv, ev, o, label, ctx);
+  const returned = meta.chaos || meta.item ? null : tryReturn(s, adv, ev, o, label, ctx);
+  const mishap = meta.chaos || meta.item || returned ? null : tryMishap(s, adv, ev, o, label, ctx);
   if (mishap) text = mishap.text;
   if (returned) text = returned.text;
   if (ctx.saved) text += ' ' + ctx.saved.join(' ');
@@ -909,7 +940,7 @@ export function useItem(s, adv, itemId) {
     consume(s, itemId, u.consume ?? 1);
     const os = u.o ? effectiveOutcomes(s, adv, u.o, ev) : [{ p: 1, k: u.k || 'good', t: u.t, fx: u.fx }];
     const o = rngOf(s).weighted(filterLoyalty(s, os, s.cur.npc), (x) => x.p);
-    resolveOutcome(s, adv, ev, o, `Used: ${d.name}`);
+    resolveOutcome(s, adv, ev, o, `Used: ${d.name}`, { item: true });
     return { ok: true, advanced: true };
   }
   if (d.anytime === 'heal') {
