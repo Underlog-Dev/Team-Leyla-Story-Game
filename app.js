@@ -5,7 +5,7 @@ import { makeCharacter, randomCharacter, exportLibrary, parseImport, mergeLibrar
 import { ADVENTURES, advById } from './adventures.js';
 import { sampleTalk, TRAIT_TALK } from './banter.js';
 import { personaKey, petOf } from './persona.js';
-import { newGame, choose, dropItem, packSlots, slotsUsed, itemUsable, useItem, findItemUse, formatClock, historyRecord, updateReplay, statsFrom, hpLabel, MAX_HP, listNames, companionSummary, npcName, ROLES, DIFFICULTY, MAX_PARTY, infectDelay, mercyKill } from './engine.js';
+import { newGame, choose, dropItem, packSlots, slotsUsed, cucumberHolder, itemUsable, useItem, findItemUse, formatClock, historyRecord, updateReplay, statsFrom, hpLabel, MAX_HP, listNames, companionSummary, npcName, ROLES, DIFFICULTY, MAX_PARTY, infectDelay, mercyKill } from './engine.js';
 import { makeSeed, cleanSeed } from './rng.js';
 import { sceneSVG } from './scenes.js';
 import { buildRecap } from './recap.js';
@@ -194,9 +194,9 @@ function streamPlay(g, a) {
   const chips = last ? `<div class="chips">${last.gained.map((x) => `<span class="chip g">＋ ${h(x)}</span>`).join('')}${last.lost.map((x) => `<span class="chip r">－ ${h(x)}</span>`).join('')}${last.hurt.filter((x) => !last.deaths.includes(x)).map((x) => `<span class="chip r">🩸 ${h(x)} hurt</span>`).join('')}${last.healed.map((x) => `<span class="chip g">✚ ${h(x)} healed</span>`).join('')}${(last.left || []).map((x) => `<span class="chip r">🎒 full: ${h(x)} left behind</span>`).join('')}${last.deaths.map((x) => `<span class="chip dead">☠ ${h(x)} died</span>`).join('')}</div>` : '';
   const story = `
       ${last ? `${sec(`CHAT CHOSE ${h(last.letter || '')}: ${h(last.choice)}`)}
-      <div class="outcome panel ${last.deaths.length ? 'bad' : last.kind === 'hurt' || last.kind === 'danger' || last.kind === 'infect' ? 'warn' : 'ok'}">${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}${chips}</div>` : ''}
+      <div class="outcome panel ${last.deaths.length ? 'bad' : last.kind === 'hurt' || last.kind === 'danger' || last.kind === 'infect' ? 'warn' : 'ok'}">${momentHTML(last, party, g.stage)}${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}${chips}</div>` : ''}
       ${sec(`NOW: ${h(cur.title)}`)}
-      <div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage })}</div>
+      <div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage, holding: cucumberHolder(g) })}</div>
       ${cur.react ? `<p class="react">${h(cur.react)}</p>` : ''}
       <p class="narr">${h(cur.text)}</p>
       ${cur.say.length ? `${sec('THE GROUP')}${cur.say.map((l) => sayHTML(l, party)).join('')}` : ''}
@@ -367,10 +367,10 @@ const SCREENS = {
       </header>
       ${rosterHTML(g, false)}
       ${g.npcs.length ? `<div class="companions">With you: ${g.npcs.map((id) => `<b>${h(npcName(a, id))}</b>`).join(', ')}</div>` : ''}
-      <div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage })}<div class="scene-title">${h(cur.title)}</div></div>
+      <div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage, holding: cucumberHolder(g) })}<div class="scene-title">${h(cur.title)}</div></div>
       <div class="story">
         ${last ? `<div class="outcome panel ${last.deaths.length ? 'bad' : last.kind === 'hurt' || last.kind === 'danger' || last.kind === 'infect' ? 'warn' : 'ok'}">
-          <div class="lbl">WHAT HAPPENED · <span>${last.letter ? `${h(last.letter)}: ` : ''}${last.chaos ? '🤪 ' : ''}${h(last.choice)}</span></div>${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}
+          <div class="lbl">WHAT HAPPENED · <span>${last.letter ? `${h(last.letter)}: ` : ''}${last.chaos ? '🤪 ' : ''}${h(last.choice)}</span></div>${momentHTML(last, party, g.stage)}${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}
           <div class="chips">${last.gained.map((n) => `<span class="chip g">＋ ${h(n)}</span>`).join('')}${last.lost.map((n) => `<span class="chip r">－ ${h(n)}</span>`).join('')}${last.hurt.filter((n) => !last.deaths.includes(n)).map((n) => `<span class="chip r">🩸 ${h(n)} hurt</span>`).join('')}${last.healed.map((n) => `<span class="chip g">✚ ${h(n)} healed</span>`).join('')}${(last.left || []).map((n) => `<span class="chip r">🎒 full: ${h(n)} left behind</span>`).join('')}${last.deaths.map((n) => `<span class="chip dead">☠ ${h(n)} died</span>`).join('')}</div></div>` : ''}
         ${cur.react ? `<p class="react">${h(cur.react)}</p>` : ''}
         <p class="narr">${h(cur.text)}</p>
@@ -450,6 +450,14 @@ const SCREENS = {
     </div>`;
   },
 };
+
+// A small picture for special moments (Bravo and his cucumber).
+function momentHTML(last, party, stage) {
+  const m = last?.moment;
+  const who = m && party.find((p) => p.id === m.who);
+  if (!who) return '';
+  return `<div class="moment">${sceneSVG({ bg: m.bg, light: m.light, z: m.kind === 'bonk' ? 1 : 0, moment: m.kind }, [who], { stage, cls: 'mini' })}</div>`;
+}
 
 // End-of-story awards and how everyone ended up (only what really happened).
 function recapHTML(g) {

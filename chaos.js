@@ -436,7 +436,7 @@ function cucumberEvents(A) {
   const take = (t) => [['item', 'cucumber'], ['flag', 'cucumber'], ['mem', 'cucumber', '%bravo', 1], ['funny'], ...(t ? [['time', t]] : [])];
   return [
     E('cx_cucumber', {
-      cat: 'humour', loc: '*', req: { persona: 'bravo', not: 'cucumber', minStage: 2, maxStage: 20 }, w: 10, title: `The Cucumber`,
+      cat: 'humour', loc: '*', req: { persona: 'bravo', not: 'cucumber', minStage: 2, maxStage: 20 }, w: 10, title: `The Cucumber`, scene: { moment: 'floor' },
       text: [`In the middle of everything, sitting all on its own, there is a cucumber. Just one. Perfectly green. Nobody knows why it is here.\nBravo has seen it. Bravo looks left. Bravo looks right. Then, very, very slowly, he picks it up and slides it into his jacket pocket.`, `Everyone is busy checking the exits, so nobody notices at first. Then {b} turns round.\nBravo is holding a cucumber. He stares at {b}. {b} stares at him. Without breaking eye contact, Bravo slowly lowers the cucumber into his pocket.`],
       cast: ['a=%bravo', 'b'], say: [['b', `"Bravo. What was that?"`], ['a', `"What was what?"`]],
       choices: [

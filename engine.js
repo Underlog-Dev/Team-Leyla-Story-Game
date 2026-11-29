@@ -439,7 +439,7 @@ function renderEvent(s, adv, e, cast) {
   s.cur = {
     npc: npcId,
     id: e.id, cat: e.cat, title: fill(s, adv, e.title || loc?.name || '', ctx), cast, text, say, react, choices,
-    scene: { bg: sc.bg || loc?.scene || 'street', z: sc.z ?? (e.cat === 'emergency' ? 2 : 0), light: sc.light || loc?.light || null, props: sc.props || null, cast: [...new Set(Object.values(cast))].filter((id) => charById(s, id)?.alive), npcs: [...new Set([...(e.npc || []), ...s.npcs])].filter((id) => adv.npcs?.[id]).slice(0, 3).map((id) => ({ id, ...adv.npcs[id] })) },
+    scene: { bg: sc.bg || loc?.scene || 'street', z: sc.z ?? (e.cat === 'emergency' ? 2 : 0), light: sc.light || loc?.light || null, props: sc.props || null, moment: sc.moment || null, cast: [...new Set(Object.values(cast))].filter((id) => charById(s, id)?.alive), npcs: [...new Set([...(e.npc || []), ...s.npcs])].filter((id) => adv.npcs?.[id]).slice(0, 3).map((id) => ({ id, ...adv.npcs[id] })) },
     travel: e.cat === 'travel' ? e._travel : null,
   };
 }
@@ -593,6 +593,11 @@ function adv_locName(s, ctx) { return ctx.adv?.locations[s.loc]?.name || ''; }
 
 export function packSlots(s) { return (DIFFICULTY[s.diff] || DIFFICULTY.medium).slots || 6; }
 // joke items (like Bravo's cucumber) ride along in a pocket, not a backpack slot
+// who is carrying the cucumber (drawn poking out of his pocket)
+export function cucumberHolder(s) {
+  if (!s.inv.some((i) => i.id === 'cucumber')) return null;
+  return s.party.find((c) => c.alive && personaKey(c) === 'bravo')?.id || null;
+}
 export function slotsUsed(s, adv) { return s.inv.filter((i) => !adv.items[i.id]?.pocket).length; }
 function addItem(s, adv, id, qty, ctx) {
   const d = adv.items[id];
@@ -806,6 +811,7 @@ function tryMishap(s, adv, ev, o, label, ctx) {
 
 function resolveOutcome(s, adv, ev, o, label, meta = {}) {
   const r = rngOf(s);
+  const hereScene = s.cur?.scene ? { bg: s.cur.scene.bg, light: s.cur.scene.light } : null;
   const ctx = { cast: { ...s.cur.cast }, deaths: [], hurt: [], healed: [], gained: [], lost: [], extraHurt: [], adv, resolving: true, npcId: s.cur.npc, npc: s.cur.npc ? npcName(adv, s.cur.npc) : undefined };
   // in a chaos scene, the 'someone else' is never the volunteer themselves
   if (meta.chaos && ctx.cast.v) { const others = alive(s).filter((c) => c.id !== ctx.cast.v); if (others.length) { const c = r.weighted(others, (c) => 1 / Math.pow(1 + c.danger, 2)); ctx.r = c.id; ctx.cast.r = c.id; } }
@@ -862,7 +868,15 @@ function resolveOutcome(s, adv, ev, o, label, meta = {}) {
       if (q.length > 60) q.splice(0, q.length - 60);
     }
   }
-  s.last = { choice: label, text, say, mishap: mishap ? mishap.short : null, returned: returned ? returned.dead : null, chaos: !!meta.chaos, deaths: ctx.deaths.map((id) => nameOf(s, id)), hurt: ctx.hurt.map((id) => nameOf(s, id)), healed: ctx.healed.map((id) => nameOf(s, id)), gained: ctx.gained.map((id) => adv.items[id].name), lost: ctx.lost.map((id) => adv.items[id].name), left: ctx.leftBehind || [], kind: o.k };
+  // a small picture of special moments (Bravo's cucumber)
+  const bravo = s.party.find((c) => personaKey(c) === 'bravo');
+  let moment = null;
+  if (bravo && hereScene) {
+    if (mishap?.id === 'bra_cucumber') moment = 'scared';
+    else if (/^Used: Cucumber$|secret weapon \(the cucumber\)/.test(label) || /^Used: Cucumber/.test(label)) moment = 'bonk';
+    else if (String(ev?.id || '').endsWith('cx_cucumber') && ctx.gained.includes('cucumber')) moment = 'pocket';
+  }
+  s.last = { moment: moment ? { kind: moment, who: bravo.id, ...hereScene } : null, choice: label, text, say, mishap: mishap ? mishap.short : null, returned: returned ? returned.dead : null, chaos: !!meta.chaos, deaths: ctx.deaths.map((id) => nameOf(s, id)), hurt: ctx.hurt.map((id) => nameOf(s, id)), healed: ctx.healed.map((id) => nameOf(s, id)), gained: ctx.gained.map((id) => adv.items[id].name), lost: ctx.lost.map((id) => adv.items[id].name), left: ctx.leftBehind || [], kind: o.k };
   s.clock -= 1;
   s.zoneStages++;
   const wasFinale = ev && ev.cat === 'finale';

@@ -238,7 +238,22 @@ function kheria(x, y) {
   return out + '</g>';
 }
 
-export function sceneSVG(scene, party = [], { stage = 0, cls = '' } = {}) {
+// Bravo's cucumber, in pixels
+function cuke(x, y, vertical = true, big = false) {
+  const px = (a, b, c) => `<rect x="${a}" y="${b}" width="1" height="1" fill="${c}"/>`;
+  const L = big ? 9 : 5, T = big ? 3 : 2;
+  let s = '';
+  for (let i = 0; i < L; i++) for (let k = 0; k < T; k++) {
+    const end = i === 0 || i === L - 1;
+    const col = end ? '#2d6a2f' : k === T - 1 ? '#2d6a2f' : '#4caf50';
+    s += vertical ? px(x + k, y + i, col) : px(x + i, y + k, col);
+  }
+  for (let i = 2; i < L - 1; i += 3) s += vertical ? px(x, y + i, '#c8f0a8') : px(x + i, y, '#c8f0a8');
+  return s;
+}
+function bonkText(x, y) { return `<text x="${x}" y="${y}" font-family="monospace" font-size="5" font-weight="bold" fill="#ffd166" stroke="#000" stroke-width="0.4">BONK!</text>`; }
+
+export function sceneSVG(scene, party = [], { stage = 0, cls = '', holding = null } = {}) {
   const name = SCENES[scene?.bg] ? scene.bg : 'street';
   const g = canvas(name + ':' + (stage % 7));
   try { SCENES[name](g, scene || {}); } catch { /* keep partial drawing */ }
@@ -257,11 +272,17 @@ export function sceneSVG(scene, party = [], { stage = 0, cls = '' } = {}) {
   let w = 3;
   for (const c of party.slice(0, 6)) { const need = 11 + (isHatice(c) ? 7 : 0); if (cast.length && w + need > limit) break; cast.push(c); w += need; }
   let cx = 3;
+  const mo = scene?.moment;
   cast.forEach((c, i) => {
-    const x = cx, y = 37;
+    const x = cx, y = 37 - (mo === 'scared' && i === 0 ? 12 : 0);
     cx += 11 + (isHatice(c) ? 7 : 0);
-    out += `<g class="hero" style="animation-delay:${i * 0.2}s"><rect x="${x + 2}" y="${y + 10}" width="6" height="5" fill="${avatarBg(c.avatar)}"/><rect x="${x + 2}" y="${y + 14}" width="6" height="1" fill="#000" opacity="0.3"/><svg x="${x}" y="${y}" width="10" height="10" viewBox="0 0 16 16">${avatarInner(c.avatar, false)}</svg>${isHatice(c) ? kheria(x + 8, y + 6) : ''}</g>`;
+    out += `<g class="hero" style="animation-delay:${i * 0.2}s"><rect x="${x + 2}" y="${y + 10}" width="6" height="5" fill="${avatarBg(c.avatar)}"/><rect x="${x + 2}" y="${y + 14}" width="6" height="1" fill="#000" opacity="0.3"/><svg x="${x}" y="${y}" width="10" height="10" viewBox="0 0 16 16">${avatarInner(c.avatar, false)}</svg>${isHatice(c) ? kheria(x + 8, y + 6) : ''}${holding === c.id && !mo ? cuke(x + 8, y + 9) : ''}</g>`;
   });
+  // special moments
+  if (mo === 'floor') out += cuke(42, 48, false, true) + `<rect x="43" y="47" width="1" height="1" fill="#fff" opacity="0.8"/><rect x="50" y="47" width="1" height="1" fill="#fff" opacity="0.8"/>`;
+  if (mo === 'pocket' && cast[0]) out += cuke(12, 39, true, true);
+  if (mo === 'scared' && cast[0]) out += cuke(3, 50, false, true) + `<text x="6" y="22" font-family="monospace" font-size="8" font-weight="bold" fill="#ffd166" stroke="#000" stroke-width="0.5">!</text>`;
+  if (mo === 'bonk') out += cuke(81, 30, false, true) + bonkText(70, 27) + `<rect x="80" y="33" width="1" height="1" fill="#fff"/><rect x="90" y="32" width="1" height="1" fill="#fff"/><rect x="85" y="31" width="1" height="1" fill="#ffd166"/>`;
   if (scene?.light && LIGHT[scene.light]) out += LIGHT[scene.light];
   if (scene?.fx === 'water') out += '<rect y="44" width="96" height="10" fill="#1d4e89" opacity="0.55"/>';
   if (scene?.weather === 'rain') { for (let i = 0; i < 40; i++) out += `<rect class="rain" style="animation-delay:${(i % 10) / 10}s" x="${(i * 17) % 96}" y="${(i * 7) % 40}" width="1" height="3" fill="#a8dadc" opacity="0.5"/>`; }
