@@ -26,6 +26,7 @@ async function boot() {
     S.store = await createStorage();
     [S.chars, S.save, S.history, S.replay, S.settings] = await Promise.all([S.store.characters(), S.store.getSave(), S.store.history(), S.store.getReplay(), S.store.getSettings()]);
     if (S.save && !advById(S.save.adv)) S.save = null;
+    await loadSlots();
     // give older characters a role (roles became required)
     for (let i = 0; i < S.chars.length; i++) { if (!S.chars[i].role) { S.chars[i] = makeCharacter({ ...S.chars[i] }); try { await S.store.saveCharacter(S.chars[i]); } catch {} } }
     await seedTeamLeyla();
@@ -250,8 +251,9 @@ const SCREENS = {
         <button class="mode-opt ${streamOn() ? 'on' : ''}" data-a="setMode" data-m="stream" aria-pressed="${streamOn()}"><b>📺 Streamer</b><span>Big text for chat, run a TikTok poll</span></button>
       </div>
       <div class="menu">
-        ${sv ? `<button class="btn big green" data-a="continue">▶ Continue Adventure<small>${h(advTitle)} · Stage ${sv.stage}</small></button>` : ''}
+        ${sv ? `<button class="btn big green" data-a="continue">▶ Continue Adventure<small>${h(advTitle)} · Slot ${sv.slot || 1} · Stage ${sv.stage}</small></button>` : ''}
         <button class="btn big red" data-a="newAdventure">☠ New Adventure</button>
+        ${slotCount() ? `<button class="btn big" data-a="go" data-to="saves">📂 Load Game <small>${slotCount()} saved adventure${slotCount() === 1 ? '' : 's'}</small></button>` : ''}
         <button class="btn big" data-a="go" data-to="library">☺ Character Library <small>${S.chars.length}/${MAX_CHARACTERS} survivors</small></button>
         <button class="btn big" data-a="go" data-to="history">📜 Adventure History</button>
         <button class="btn big" data-a="tutorial">🎓 How to Play <small>A quick guided tour of the game screen</small></button>
@@ -426,6 +428,19 @@ const SCREENS = {
     </div>`;
   },
 
+  saves() {
+    return `<div class="screen saves">
+      <header class="bar">${back('home')}<h1>Load Game</h1></header>
+      <p class="note">Each story has ${SLOTS} save slots. A new adventure goes into the first free slot and saves automatically after every choice.</p>
+      ${ADVENTURES.map((a) => `<div class="panel" style="--accent:${a.colour}"><div class="lbl">${h(a.title)}</div>
+        ${(S.slots?.[a.id] || []).map((sv, i) => `<div class="slot-row ${sv ? '' : 'empty'}">
+          <div class="slot-info"><b>Slot ${i + 1}</b><span>${h(slotSummary(sv))}</span></div>
+          ${sv ? `<div class="slot-btns"><button class="btn green" data-a="loadSlot" data-adv="${a.id}" data-n="${i + 1}">${sv.finished ? 'View' : 'Load'}</button><button class="btn" data-a="delSlot" data-adv="${a.id}" data-n="${i + 1}" aria-label="Delete slot ${i + 1}">🗑</button></div>` : ''}
+        </div>`).join('')}
+      </div>`).join('')}
+    </div>`;
+  },
+
   history() {
     const st = statsFrom(S.history);
     return `<div class="screen">
@@ -507,7 +522,7 @@ const TUT_STEPS = [
   { sel: '.btn.next', title: 'NEXT ➜', text: 'Then press NEXT to see what happens. There are no take-backs!' },
   { sel: '.btn.pack', before: () => { S.pack = null; render(); }, title: 'Backpack 🎒', text: 'Items you find go in the backpack. The number shows how many different items you are carrying.' },
   { sel: '.pack.panel', before: () => { S.pack = { item: S.game.inv[0]?.id || null, confirm: false, msg: '' }; render(); }, title: 'Using items', text: 'Tap an item to see what it does, then use it. Healing items work any time. Others only work in the right situation. Try one at the right moment and it can unlock a secret outcome!' },
-  { sel: '[data-a="restartConfirm"]', before: () => { S.pack = null; render(); }, title: 'Restart 🔄', text: 'Start the same adventure again from the beginning, with the same team. Your Adventure History is kept.' },
+  { sel: '[data-a="restartConfirm"]', before: () => { S.pack = null; render(); }, title: 'Restart 🔄', text: 'Start again from scratch: back to character selection. The new adventure replaces this one in its save slot. Your other saves and your Adventure History are kept.' },
   { sel: '[data-a="homeConfirm"]', before: () => { S.pack = null; render(); }, title: 'Home 🏠', text: 'Your adventure saves automatically after every decision, so you can leave and carry on later.' },
   { sel: '[data-a="textSize"]', title: 'Text size', text: 'Aa makes the text bigger. Handy when you are streaming.' },
   { title: 'Accidents, ghosts and awards', text: 'Every now and then, an injury turns out to have a completely ridiculous cause. A pull door. A banana peel. A very loud packet of crisps. And a teammate who died earlier might come back as a zombie, much later, when everyone has forgotten about them. At the end, everyone gets awards like Most Heroic and Most Embarrassing, plus how they ended up, all from what really happened in your story.' },
@@ -736,16 +751,30 @@ const A = {
   modalClose: () => closeModal(),
   modalBtn: (d) => { const b = S.modal.buttons[+d.i]; closeModal(); if (b.fn) b.fn(); },
   async continue() {
-    const sv = await S.store.getSave();
-    if (!sv) { toast('No saved adventure found.'); S.save = null; render(); return; }
-    S.game = sv; S.adv = advById(sv.adv); S.sel = null;
+    const last = await S.store.getLast();
+    const sv = last ? await S.store.getSlot(last.adv, last.slot) : null;
+    if (!sv || !advById(sv.adv)) { toast('No saved adventure found.'); S.save = null; render(); return; }
+    S.game = sv; S.adv = advById(sv.adv); S.sel = null; S.pack = null;
     if (sv.finished) go('ending'); else go('play');
   },
-  newAdventure() {
-    const start = () => { S.selected = new Set([...S.selected].filter((id) => S.chars.some((c) => c.id === id))); go('select'); };
-    if (S.save) modal('Start a new adventure?', '<p>Your current adventure is saved. Starting a new one will replace that save.</p>', [{ label: 'Start new', cls: 'red', fn: start }, { label: 'Cancel' }]);
-    else start();
+  async loadSlot(d) {
+    const sv = await S.store.getSlot(d.adv, +d.n);
+    if (!sv) { toast('That save slot is empty.'); return; }
+    sv.slot = +d.n;
+    S.game = sv; S.adv = advById(sv.adv); S.sel = null; S.pack = null;
+    await S.store.setLast({ adv: sv.adv, slot: sv.slot }); S.save = sv;
+    if (sv.finished) go('ending'); else go('play');
   },
+  delSlot(d) {
+    const a = advById(d.adv);
+    modal('Delete this save?', `<p><b>${h(a?.title)}, Slot ${h(d.n)}</b> will be deleted. Your Adventure History is not affected.</p>`, [{ label: 'Delete', cls: 'red', fn: async () => {
+      await S.store.delSlot(d.adv, +d.n); S.slots[d.adv][+d.n - 1] = null;
+      const last = await S.store.getLast();
+      if (last && last.adv === d.adv && last.slot === +d.n) { await S.store.setLast(null); S.save = null; }
+      render(); toast('Save deleted.');
+    } }, { label: 'Cancel' }]);
+  },
+  newAdventure() { S.restart = null; S.selected = new Set([...S.selected].filter((id) => S.chars.some((c) => c.id === id))); go('select'); },
   newChar() { if (S.chars.length >= MAX_CHARACTERS) return toast(`The library is full (${MAX_CHARACTERS}).`); S.editing = { isNew: true, name: '', avatar: randomAvatar(), role: null, traits: [], description: '' }; go('editor'); },
   async addCrew() {
     const crew = starterCrew(S.chars.map((c) => c.name)).slice(0, MAX_CHARACTERS - S.chars.length);
@@ -811,17 +840,26 @@ const A = {
   pickAdv(d) { S.advId = d.id; S.seed = makeSeed(); S.customSeed = ''; go('intro'); },
   setSeed() { const v = cleanSeed(document.getElementById('seedIn')?.value); if (!v) return toast('Type a seed first.'); S.customSeed = v; render(); toast(`Seed ${v} will be used.`); },
   clearSeed() { S.customSeed = ''; S.seed = makeSeed(); render(); },
-  async start() {
+  async start(d = {}) {
     const a = advById(S.advId);
     const party = S.chars.filter((c) => S.selected.has(c.id)).slice(0, MAX_PARTY);
     if (!party.length) return go('select');
+    // which save slot: the one being restarted, the first free one, or ask
+    let slot = d.slot || (S.restart?.adv === a.id ? S.restart.slot : 0) || freeSlot(a.id);
+    if (!slot) {
+      return modal('All 5 save slots are in use', `<p>Every save slot for <b>${h(a.title)}</b> has an adventure in it. Which one should this new adventure replace?</p>${(S.slots[a.id] || []).map((sv, i) => `<p class="note"><b>Slot ${i + 1}:</b> ${h(slotSummary(sv))}</p>`).join('')}`,
+        [...Array.from({ length: SLOTS }, (_, i) => ({ label: `Replace Slot ${i + 1}`, cls: 'red', fn: () => A.start({ slot: i + 1 }) })), { label: 'Cancel' }]);
+    }
+    S.restart = null;
     const seed = S.customSeed || S.seed;
     try {
       const d = new Date(); const today = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       S.game = newGame(a, party, seed, { replay: S.replay, useReplay: !S.customSeed, difficulty: diffNow(), today });
     } catch (e) { console.error(e); return toast('Could not start the adventure: ' + e.message); }
+    S.game.slot = slot;
     S.adv = a; S.sel = null; S.pack = null;
     await save();
+    toast(`Saving in ${a.title}, Slot ${slot}.`);
     go('play');
   },
   pick(d) {
@@ -846,21 +884,17 @@ const A = {
   restartConfirm() {
     const g = S.game;
     if (!g) return;
-    modal('Restart this adventure?', `<p>Start <b>${h(S.adv?.title || 'this adventure')}</b> again from the very beginning, with the same team and difficulty.</p><p>This run won't be added to your Adventure History. Everything already in your history stays.</p>`, [
-      { label: 'Restart', cls: 'red', fn: async () => {
-        const ids = g.party.map((c) => c.id).filter((id) => S.chars.some((c) => c.id === id)).slice(0, MAX_PARTY);
-        if (!ids.length) return go('select');
-        S.selected = new Set(ids); S.advId = S.adv.id; S.seed = makeSeed(); S.customSeed = '';
-        const keep = S.settings.difficulty;
-        if (g.diff) S.settings.difficulty = g.diff;
-        await A.start();
-        S.settings.difficulty = keep;
-        toast('Adventure restarted.');
+    modal('Start again from scratch?', `<p>Go back to character selection and set up <b>${h(S.adv?.title || 'this adventure')}</b> again from the very beginning.</p><p>When the new adventure starts, it replaces this one in <b>Slot ${g.slot || 1}</b>. Your other saves and your Adventure History are not touched.</p>`, [
+      { label: 'Start again', cls: 'red', fn: () => {
+        S.restart = { adv: g.adv, slot: g.slot || 1 };
+        S.selected = new Set(g.party.map((c) => c.id).filter((id) => S.chars.some((c) => c.id === id)).slice(0, MAX_PARTY));
+        S.advId = g.adv;
+        go('select');
       } },
       { label: 'Keep playing' },
     ]);
   },
-  homeConfirm() { modal('Leave this adventure?', '<p>Your progress is saved. You can carry on later with Continue Adventure on the home screen.</p>', [{ label: 'Go home', cls: 'red', fn: () => { S.save = S.game; go('home'); } }, { label: 'Stay' }]); },
+  homeConfirm() { modal('Leave this adventure?', `<p>Your progress is saved in <b>${h(S.adv?.title || '')}, Slot ${S.game?.slot || 1}</b>. Carry on later with Continue Adventure, or pick it from Load Game.</p>`, [{ label: 'Go home', cls: 'red', fn: () => { S.save = S.game; go('home'); } }, { label: 'Stay' }]); },
   textSize() { const n = String(((Number(S.settings.textSize || 1)) % 3) + 1); S.settings.textSize = n; applySettings(); S.store?.setSettings(S.settings).catch(() => {}); toast(['', 'Text: normal', 'Text: large', 'Text: extra large'][n]); },
   mercy(d) {
     const c = S.game.party.find((x) => x.id === d.id);
@@ -935,9 +969,47 @@ function syncEditor() {
   if (d && S.editing) S.editing.description = d.value;
 }
 
+// ---------------- save slots: 5 per story ----------------
+const SLOTS = 5;
+async function loadSlots() {
+  S.slots = {};
+  for (const a of ADVENTURES) S.slots[a.id] = await Promise.all(Array.from({ length: SLOTS }, (_, i) => S.store.getSlot(a.id, i + 1)));
+  // the old single save moves into slot 1 of its story (if that slot is free)
+  if (S.save && !S.save.finished && S.slots[S.save.adv] && !S.save.slot) {
+    const free = S.slots[S.save.adv].findIndex((x) => !x);
+    if (free >= 0) { S.save.slot = free + 1; await S.store.setSlot(S.save.adv, free + 1, S.save); S.slots[S.save.adv][free] = S.save; await S.store.setLast({ adv: S.save.adv, slot: free + 1 }); }
+  }
+  try { await S.store.clearSave(); } catch {}
+  const last = await S.store.getLast();
+  S.save = last && S.slots[last.adv]?.[last.slot - 1] || null;
+  if (S.save?.finished) S.save = null;
+}
+function slotCount() { return Object.values(S.slots || {}).reduce((n, l) => n + l.filter((x) => x && !x.finished).length, 0); }
+// first free slot for a story (empty, or holding a finished game), or 0 if all are in use
+function freeSlot(advId) {
+  const l = S.slots?.[advId] || [];
+  const i = l.findIndex((x) => !x); if (i >= 0) return i + 1;
+  const j = l.findIndex((x) => x?.finished); return j >= 0 ? j + 1 : 0;
+}
+function slotSummary(sv) {
+  if (!sv) return 'Empty';
+  const alive = sv.party.filter((c) => c.alive).length;
+  const names = sv.party.slice(0, 3).map((c) => c.name).join(', ') + (sv.party.length > 3 ? ` +${sv.party.length - 3}` : '');
+  const when = sv.savedAt ? new Date(sv.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return `${sv.finished ? 'Finished' : `Stage ${sv.stage}`} · ${DIFFICULTY[sv.diff]?.label || ''} · ${alive}/${sv.party.length} alive · ${names}${when ? ` · ${when}` : ''}`;
+}
 async function save() {
   if (TUT.on) return;
-  try { await S.store.setSave(S.game); S.save = S.game; } catch (e) { console.error(e); toast('Could not save progress on this device.'); }
+  const g = S.game;
+  if (!g) return;
+  try {
+    if (!g.slot) g.slot = freeSlot(g.adv) || 1;
+    g.savedAt = Date.now();
+    await S.store.setSlot(g.adv, g.slot, g);
+    await S.store.setLast({ adv: g.adv, slot: g.slot });
+    (S.slots[g.adv] ||= [])[g.slot - 1] = g;
+    S.save = g;
+  } catch (e) { console.error(e); toast('Could not save progress on this device.'); }
 }
 
 async function afterAdvance(aliveBefore) {
@@ -957,7 +1029,8 @@ async function afterAdvance(aliveBefore) {
       const rec = historyRecord(g, S.adv);
       await S.store.addHistory(rec);
       S.history.unshift(rec);
-      await S.store.clearSave(); S.save = null;
+      if (g.slot) { await S.store.delSlot(g.adv, g.slot); if (S.slots[g.adv]) S.slots[g.adv][g.slot - 1] = null; }
+      await S.store.setLast(null); S.save = null;
     } catch (e) { console.error(e); }
     go('ending');
   } else {

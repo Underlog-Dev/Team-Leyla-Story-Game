@@ -102,6 +102,12 @@ export class Store {
   async getSave() { return (await this.b.get('meta', 'save')) || null; }
   setSave(state) { return this.b.put('meta', state, 'save'); }
   clearSave() { return this.b.del('meta', 'save'); }
+  // save slots: 5 per story
+  async getSlot(adv, n) { return (await this.b.get('meta', `slot:${adv}:${n}`)) || null; }
+  setSlot(adv, n, state) { return this.b.put('meta', state, `slot:${adv}:${n}`); }
+  delSlot(adv, n) { return this.b.del('meta', `slot:${adv}:${n}`); }
+  async getLast() { return (await this.b.get('meta', 'lastSlot')) || null; }
+  setLast(v) { return v ? this.b.put('meta', v, 'lastSlot') : this.b.del('meta', 'lastSlot'); }
   async getReplay() { return (await this.b.get('meta', 'replay')) || null; }
   setReplay(r) { return this.b.put('meta', r, 'replay'); }
   resetReplay() { return this.b.del('meta', 'replay'); }

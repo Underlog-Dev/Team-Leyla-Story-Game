@@ -451,3 +451,14 @@ body[data-mode="stream"] .choice .num { font-size: 18px; padding: 8px 10px; min-
 .moment svg { display: block; width: 100%; height: auto; }
 .topbar .tb-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .play.stream .topbar .tb-mid .tb-sub { font-size: 13px; }
+
+/* save slots */
+.slot-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.slot-row:last-child { border-bottom: 0; }
+.slot-row.empty { opacity: .55; }
+.slot-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.slot-info span { font-size: .85em; opacity: .9; line-height: 1.3; }
+.slot-btns { display: flex; gap: 6px; }
+.slot-btns .btn { padding: 8px 12px; min-width: 0; width: auto; }
+.saves > .note { padding: 0 12px; }
+.slot-row.empty .slot-info { text-align: left; align-items: flex-start; }
