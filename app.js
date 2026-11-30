@@ -195,9 +195,9 @@ function streamPlay(g, a) {
   const chips = last ? `<div class="chips">${last.gained.map((x) => `<span class="chip g">＋ ${h(x)}</span>`).join('')}${last.lost.map((x) => `<span class="chip r">－ ${h(x)}</span>`).join('')}${last.hurt.filter((x) => !last.deaths.includes(x)).map((x) => `<span class="chip r">🩸 ${h(x)} hurt</span>`).join('')}${last.healed.map((x) => `<span class="chip g">✚ ${h(x)} healed</span>`).join('')}${(last.left || []).map((x) => `<span class="chip r">🎒 full: ${h(x)} left behind</span>`).join('')}${last.deaths.map((x) => `<span class="chip dead">☠ ${h(x)} died</span>`).join('')}</div>` : '';
   const story = `
       ${last ? `${sec(`CHAT CHOSE ${h(last.letter || '')}: ${h(last.choice)}`)}
-      <div class="outcome panel ${last.deaths.length ? 'bad' : last.kind === 'hurt' || last.kind === 'danger' || last.kind === 'infect' ? 'warn' : 'ok'}">${momentHTML(last, party, g.stage)}${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}${chips}</div>` : ''}
+      <div class="outcome panel ${last.deaths.length ? 'bad' : last.kind === 'hurt' || last.kind === 'danger' || last.kind === 'infect' ? 'warn' : 'ok'}">${storyHTML(last.text, party)}${(last.say || []).map((l) => sayHTML(l, party)).join('')}${chips}</div>` : ''}
       ${sec(`NOW: ${h(cur.title)}`)}
-      <div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage, holding: cucumberHolder(g) })}</div>
+      ${last?.moment ? `<div class="scene-wrap">${sceneSVG(cur.scene, castChars, { stage: g.stage, holding: cucumberHolder(g) })}</div>` : ''}
       ${cur.react ? `<p class="react">${h(cur.react)}</p>` : ''}
       <p class="narr">${h(cur.text)}</p>
       ${cur.say.length ? `${sec('THE GROUP')}${cur.say.map((l) => sayHTML(l, party)).join('')}` : ''}
@@ -214,7 +214,7 @@ function streamPlay(g, a) {
         <div class="tb-mid"><div class="tb-title">${h(a.title)}</div><div class="tb-sub">${h(DIFFICULTY[g.diff || 'medium'].label)} · Stage ${g.stage} · ⏱ ${formatClock(a, g.clock)}</div><div class="heat">🧟 Noise <span>${Array.from({ length: 4 }, (_, i) => `<i class="${(g.heat || 0) > i * 2 ? 'on' : ''}"></i>`).join('')}</span></div></div>
         <button class="icon-btn" data-a="textSize" aria-label="Text size">Aa</button>
       </header>
-      ${rosterHTML(g, true)}
+      ${page === 'story' ? `<div class="moment-big">${last?.moment ? momentHTML(last, party, g.stage) : `<div class="moment">${sceneSVG(cur.scene, castChars, { stage: g.stage, holding: cucumberHolder(g), cls: 'moment-svg' })}</div>`}</div>` : rosterHTML(g, true)}
       ${g.npcs.length ? `<div class="companions">With you: ${g.npcs.map((id) => `<b>${h(npcName(a, id))}</b>`).join(', ')}</div>` : ''}
       <div class="sp-body" id="spBody">${page === 'story' ? story : vote}</div>
       <div class="playfoot">
@@ -473,7 +473,7 @@ function momentHTML(last, party, stage) {
   const m = last?.moment;
   const who = m && party.find((p) => p.id === m.who);
   if (!who) return '';
-  return `<div class="moment">${sceneSVG({ bg: m.bg, light: m.light, z: m.kind === 'bonk' ? 1 : 0, moment: m.kind }, [who], { stage, cls: 'mini' })}</div>`;
+  return `<div class="moment">${sceneSVG({ bg: m.bg, light: m.light, z: m.kind === 'bonk' ? 1 : 0, moment: m.kind }, [who], { stage, cls: 'moment-svg' })}</div>`;
 }
 
 // End-of-story awards and how everyone ended up (only what really happened).

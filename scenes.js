@@ -271,8 +271,10 @@ export function sceneSVG(scene, party = [], { stage = 0, cls = '', holding = nul
   const cast = [];
   let w = 3;
   for (const c of party.slice(0, 6)) { const need = 11 + (isHatice(c) ? 7 : 0); if (cast.length && w + need > limit) break; cast.push(c); w += need; }
-  let cx = 3;
   const mo = scene?.moment;
+  const solo = mo && mo !== 'floor' && cast.length === 1;
+  let cx = solo ? 40 : 3; // a special moment puts the one character centre stage
+  const x0 = cx;
   cast.forEach((c, i) => {
     const x = cx, y = 37 - (mo === 'scared' && i === 0 ? 12 : 0);
     cx += 11 + (isHatice(c) ? 7 : 0);
@@ -280,8 +282,8 @@ export function sceneSVG(scene, party = [], { stage = 0, cls = '', holding = nul
   });
   // special moments
   if (mo === 'floor') out += cuke(42, 48, false, true) + `<rect x="43" y="47" width="1" height="1" fill="#fff" opacity="0.8"/><rect x="50" y="47" width="1" height="1" fill="#fff" opacity="0.8"/>`;
-  if (mo === 'pocket' && cast[0]) out += cuke(12, 39, true, true);
-  if (mo === 'scared' && cast[0]) out += cuke(3, 50, false, true) + `<text x="6" y="22" font-family="monospace" font-size="8" font-weight="bold" fill="#ffd166" stroke="#000" stroke-width="0.5">!</text>`;
+  if (mo === 'pocket' && cast[0]) out += cuke(x0 + 9, 39, true, true);
+  if (mo === 'scared' && cast[0]) out += cuke(x0, 50, false, true) + `<text x="${x0 + 3}" y="22" font-family="monospace" font-size="8" font-weight="bold" fill="#ffd166" stroke="#000" stroke-width="0.5">!</text>`;
   if (mo === 'bonk') out += cuke(81, 30, false, true) + bonkText(70, 27) + `<rect x="80" y="33" width="1" height="1" fill="#fff"/><rect x="90" y="32" width="1" height="1" fill="#fff"/><rect x="85" y="31" width="1" height="1" fill="#ffd166"/>`;
   if (scene?.light && LIGHT[scene.light]) out += LIGHT[scene.light];
   if (scene?.fx === 'water') out += '<rect y="44" width="96" height="10" fill="#1d4e89" opacity="0.55"/>';
